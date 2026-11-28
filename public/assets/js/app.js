@@ -104,7 +104,7 @@
     const now = nowWIB();
     const today = startOfDay(now);
     const ev = events(now);
-    const html = [];
+    const hari = [];
     for (let i = 0; i < 7; i++) {
       const d = today + i * DAY;
       const jual = ev.find(e => e.day === d);
@@ -121,11 +121,23 @@
           ? `Pre-order dibuka untuk ${HARI[dow(po.day)]}`
           : `Pre-order <span class="nw">${jamMs(dari)}–${jamMs(sampai)}</span> untuk ${HARI[dow(po.day)]}`;
       }
-      const dt = new Date(d);
-      html.push(`<li class="day ${cls}${i === 0 ? ' today' : ''}">
-        <span class="day-name">${HARI[dow(d)]}${i === 0 ? '<span class="today-badge">Hari ini</span>' : ''}<small>${dt.getUTCDate()} ${BULAN[dt.getUTCMonth()].slice(0, 3)}</small></span>
-        <span class="day-info">${info}</span></li>`);
+      hari.push({ d, cls, info, today: i === 0 });
     }
+    // Hari libur yang berurutan (selain hari ini) cukup satu baris, supaya jadwal tidak penuh tulisan "Libur"
+    const grup = [];
+    for (const h of hari) {
+      const akhir = grup[grup.length - 1];
+      if (h.cls === 'libur' && !h.today && akhir && akhir.cls === 'libur' && !akhir.today) akhir.sampai = h.d;
+      else grup.push({ ...h, sampai: h.d });
+    }
+    const tgl = d => { const dt = new Date(d); return `${dt.getUTCDate()} ${BULAN[dt.getUTCMonth()].slice(0, 3)}`; };
+    const html = grup.map(g => {
+      const banyak = g.sampai !== g.d;
+      const nama = banyak ? `${HARI[dow(g.d)]}–${HARI[dow(g.sampai)]}` : HARI[dow(g.d)];
+      return `<li class="day ${g.cls}${g.today ? ' today' : ''}${banyak ? ' grup' : ''}">
+        <span class="day-name">${nama}${g.today ? '<span class="today-badge">Hari ini</span>' : ''}<small>${banyak ? `${tgl(g.d)} – ${tgl(g.sampai)}` : tgl(g.d)}</small></span>
+        <span class="day-info">${g.info}</span></li>`;
+    });
     $('[data-week]').innerHTML = html.join('');
 
     // Keterangan di atas jadwal
@@ -135,6 +147,8 @@
     let note;
     if (hariIni) {
       note = `Hari ini jualan, pesanan diantar ${jamMs(hariIni.mulai)}–${jamMs(hariIni.selesai)}. Pre-order hari ini sudah ditutup, tapi yang datang langsung tetap dilayani selama stok ada.`;
+    } else if (next && next.day === today) {
+      note = `Hari ini jualan: pre-order sampai pukul ${jamMs(next.tutup)}, diantar ${jamMs(next.mulai)}–${jamMs(next.selesai)}. Yang datang langsung tetap dilayani selama stok ada.`;
     } else if (next) {
       note = `Jualan berikutnya ${tanggal(next.day)}: pre-order sampai ${HARI[dow(next.tutup)]} ${jamMs(next.tutup)}, diantar ${jamMs(next.mulai)}–${jamMs(next.selesai)}. Yang datang langsung tetap dilayani selama stok ada.`;
     } else {
@@ -326,9 +340,14 @@
     const rentang = slotEv ? `${jamMs(slotEv.mulai)}–${jamMs(slotEv.selesai)}` : '';
     $('[data-slot-select]').innerHTML = slots.map(x => `<option>${x}</option>`).join('') + `<option>Kapan saja${rentang ? ', ' + rentang : ''}</option>`;
     hideError();
+    try {
+      if (!form.elements.wa.value) form.elements.wa.value = localStorage.getItem('cc-wa') || '';
+      if (!form.elements.nama.value) form.elements.nama.value = localStorage.getItem('cc-nama') || '';
+    } catch (e) { /* abaikan */ }
     document.documentElement.classList.add('lock');
     sheet.showModal();
     renderCart();
+    cekSaldo();
   }
   function closeSheet() { sheet.close(); }
   sheet.addEventListener('close', () => {
@@ -464,7 +483,7 @@
       items: cart.map(i => ({ id: i.id, size: i.size, qty: i.qty })), 'bot-field': f['bot-field'] ? f['bot-field'].value : ''
     });
     antrekan(kode, rekam);
-    try { localStorage.setItem('cc-wa', v.wa); } catch (err) { /* abaikan */ }
+    try { localStorage.setItem('cc-wa', v.wa); localStorage.setItem('cc-nama', v.nama); } catch (err) { /* abaikan */ }
     $('[data-sent-kode]').textContent = ` dengan kode ${kode}`;
 
     // Keranjang dikosongkan supaya pesanan yang sama tidak terkirim dua kali
@@ -490,12 +509,10 @@
     }
   });
 
-  $('[data-finish]').addEventListener('click', () => {
-    form.reset(); syncLokasi(); renderCart(); closeSheet();
-  });
+  $('[data-finish]').addEventListener('click', () => { resetForm(); closeSheet(); });
   $('[data-cek-status]').addEventListener('click', () => {
     const wa = (() => { try { return localStorage.getItem('cc-wa') || ''; } catch (e) { return ''; } })();
-    form.reset(); syncLokasi(); renderCart(); closeSheet();
+    resetForm(); closeSheet();
     bukaPoin(wa);
   });
 
@@ -532,18 +549,22 @@
     return j;
   }
   const fmtTgl = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short' });
+  const capEl = $('[data-cap]');
+  function isiCap(n) {
+    $$('i', capEl).forEach((el, i) => el.classList.toggle('on', i < n));
+    capEl.setAttribute('aria-label', `${n} dari 5 cap`);
+  }
   function renderPoin(d) {
     if (!d.ada) {
+      isiCap(0);
       poinHasil.innerHTML = '<p class="poin-kosong">Belum ada pesanan dengan nomor ini. Pastikan nomornya sama dengan yang kamu tulis saat pesan.</p>';
       return;
     }
-    const isi = d.cap.sisa >= 5 ? 5 : d.cap.progres;          // 5 cap atau lebih: kartu penuh, siap ditukar
-    const slot = Array.from({ length: 5 }, (_, i) => `<i class="${i < isi ? 'on' : ''}"></i>`).join('');
+    isiCap(d.cap.sisa >= 5 ? 5 : d.cap.progres);              // 5 cap atau lebih: kartu penuh, siap ditukar
     const ST = s => /Selesai/.test(s) ? 'ok' : /Batal/.test(s) ? 'off' : '';
     poinHasil.innerHTML = `
       <h3>Halo, ${esc(d.nama)}</h3>
       <p class="sub">${d.cap.gratis ? `Kamu punya <b>${d.cap.gratis} cup Small gratis</b>. Tukar saat pesan berikutnya.` : `${5 - d.cap.progres} cap lagi menuju cup Small gratis.`}${d.cap.menunggu ? ` ${d.cap.menunggu} pesanan lagi menunggu selesai untuk dapat cap.` : ''}</p>
-      <div class="cap" aria-label="${isi} dari 5 cap">${slot}</div>
       <div class="poin-angka">
         <div><b>${d.cap.sisa}</b><span>Cap terkumpul</span></div>
         <div><b>${d.voucher.sisa}</b><span>Voucher Rp1.000</span></div>
@@ -553,11 +574,11 @@
   }
   async function cekPoin(wa) {
     const w = normalWA(wa);
-    if (!w) { poinHasil.innerHTML = '<p class="poin-kosong">Tulis nomor WhatsApp yang aktif, misalnya 0812 3456 7890.</p>'; return; }
+    if (!w) { isiCap(0); poinHasil.innerHTML = '<p class="poin-kosong">Tulis nomor WhatsApp yang aktif, misalnya 0812 3456 7890.</p>'; return; }
     try { localStorage.setItem('cc-wa', w); } catch (e) { /* abaikan */ }
     poinHasil.innerHTML = '<p class="poin-kosong">Memuat…</p>';
     try { renderPoin(await ambilPoin(w)); }
-    catch (err) { poinHasil.innerHTML = `<p class="poin-kosong">${esc(err.message)}</p>`; }
+    catch (err) { isiCap(0); poinHasil.innerHTML = `<p class="poin-kosong">${esc(err.message)}</p>`; }
   }
   function bukaPoin(wa) {
     $('#member').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -565,33 +586,68 @@
   }
   poinForm.addEventListener('submit', e => { e.preventDefault(); cekPoin(poinForm.elements.poin_wa.value); });
   try { const w = localStorage.getItem('cc-wa'); if (w) poinForm.elements.poin_wa.value = w; } catch (e) { /* abaikan */ }
+  // Pelanggan yang pernah pesan/cek di HP ini: kartunya langsung terisi saat bagian ini terlihat (sekali per kunjungan)
+  if ('IntersectionObserver' in window && normalWA(poinForm.elements.poin_wa.value)) {
+    const io = new IntersectionObserver(en => {
+      if (!en.some(x => x.isIntersecting)) return;
+      io.disconnect();
+      if (!poinHasil.innerHTML.trim()) cekPoin(poinForm.elements.poin_wa.value);
+    }, { rootMargin: '0px 0px -25% 0px' });
+    io.observe($('[data-poin]'));
+  }
 
-  // Di form pesanan: tampilkan saldo cap & voucher, dan kunci pilihan yang belum cukup
-  let saldoT = 0, saldoWA = '';
-  function cekSaldo() {
+  // Di form pesanan: tampilkan saldo cap & voucher, dan kunci pilihan yang belum cukup.
+  // Nomor yang sudah punya riwayat pesanan otomatis dipilihkan "Sudah pernah beli" (kecuali pembeli memilih sendiri).
+  let saldoT = 0, saldoWA = '', saldoData = null, pernahDipilih = false, pernahOtomatis = false;
+  function terapkanSaldo() {
     const hint = $('[data-saldo-hint]');
-    if (form.elements.pernah_beli.value !== 'Sudah') { hint.textContent = ''; return; }
     const w = normalWA(form.elements.wa.value);
+    if (form.elements.pernah_beli.value !== 'Sudah') { hint.textContent = ''; return; }
     if (!w) { hint.textContent = 'Isi nomor WhatsApp di atas untuk melihat cap dan voucher-mu.'; return; }
-    if (w === saldoWA) return;
+    if (w !== saldoWA || saldoData === null) { hint.textContent = 'Mengecek cap dan voucher…'; return; }
+    if (saldoData === false) { hint.textContent = ''; return; }
+    const d = saldoData, ts = form.elements.tukar_stamp, pv = form.elements.pakai_voucher;
+    ts.disabled = d.cap.sisa < 5; pv.disabled = d.voucher.sisa < 1;
+    if (ts.disabled) ts.checked = false;
+    if (pv.disabled) pv.checked = false;
+    hint.textContent = d.ada
+      ? `${pernahOtomatis ? 'Nomor ini sudah pernah pesan. ' : ''}Punya ${d.cap.sisa} cap${d.cap.sisa < 5 ? ' (perlu 5 untuk tukar)' : ''} dan ${d.voucher.sisa} voucher.`
+      : 'Belum ada pesanan dengan nomor ini, jadi belum ada cap atau voucher.';
+  }
+  function cekSaldo() {
+    const w = normalWA(form.elements.wa.value);
+    terapkanSaldo();
+    if (!w || (w === saldoWA && saldoData !== false)) return;
     clearTimeout(saldoT);
     saldoT = setTimeout(async () => {
-      saldoWA = w; hint.textContent = 'Mengecek cap dan voucher…';
+      saldoWA = w; saldoData = null;
       try {
         const d = await ambilPoin(w);
-        const ts = form.elements.tukar_stamp, pv = form.elements.pakai_voucher;
-        ts.disabled = d.cap.sisa < 5; pv.disabled = d.voucher.sisa < 1;
-        if (ts.disabled) ts.checked = false;
-        if (pv.disabled) pv.checked = false;
-        hint.textContent = d.ada
-          ? `Nomor ini punya ${d.cap.sisa} cap${d.cap.sisa < 5 ? ` (perlu 5 untuk tukar)` : ''} dan ${d.voucher.sisa} voucher.`
-          : 'Belum ada pesanan dengan nomor ini, jadi belum ada cap atau voucher.';
-        renderCart();
-      } catch (e) { saldoWA = ''; hint.textContent = ''; }
+        if (normalWA(form.elements.wa.value) !== w) return;          // nomornya sudah diganti lagi
+        saldoData = d;
+        if (!pernahDipilih) {
+          if (d.ada && form.elements.pernah_beli.value !== 'Sudah') {
+            form.querySelector('input[name="pernah_beli"][value="Sudah"]').checked = true;
+            pernahOtomatis = true;
+          } else if (!d.ada && pernahOtomatis) {                     // nomor diganti ke nomor baru: kembalikan
+            form.querySelector('input[name="pernah_beli"][value="Belum"]').checked = true;
+            form.elements.tukar_stamp.checked = false; form.elements.pakai_voucher.checked = false;
+            pernahOtomatis = false;
+          }
+        }
+      } catch (e) { saldoData = false; }
+      terapkanSaldo(); renderCart();
     }, 400);
   }
-  form.addEventListener('input', e => { if (['wa', 'pernah_beli'].includes(e.target.name)) cekSaldo(); });
-  form.addEventListener('change', e => { if (e.target.name === 'pernah_beli') { saldoWA = ''; cekSaldo(); } });
+  function resetForm() {
+    form.reset(); pernahDipilih = false; pernahOtomatis = false; saldoWA = ''; saldoData = null;
+    form.elements.tukar_stamp.disabled = false; form.elements.pakai_voucher.disabled = false;
+    terapkanSaldo(); syncLokasi(); renderCart();
+  }
+  form.addEventListener('input', e => { if (e.target.name === 'wa') cekSaldo(); });
+  form.addEventListener('change', e => {
+    if (e.target.name === 'pernah_beli') { pernahDipilih = true; pernahOtomatis = false; cekSaldo(); }
+  });
 
   /* ================= Paket Caffeine Challenge (game di halaman + transfer, dikonfirmasi admin) ================= */
   // Pesanan & kesempatan main disimpan di server (/api/challenge). Di HP hanya ada kode + token pesanan.
@@ -663,10 +719,10 @@
     $('[data-ch-bayar]').innerHTML = C.pembayaran.length === 1
       ? `<p class="ch-pay-one"><b>${C.pembayaran[0].jenis}</b> ${an(C.pembayaran[0])}</p><input type="hidden" name="bayar_ke" value="0">`
       : C.pembayaran.map((b, i) => `<label class="ch-opt"><input type="radio" name="bayar_ke" value="${i}"${i === 0 ? ' checked' : ''}><span><b>${b.jenis}</b><em>${an(b)}</em></span></label>`).join('');
-    // ambil nama & WA dari form pesanan biasa kalau sudah diisi
-    const of = form.elements;
-    if (!f.nama.value && of.nama.value) f.nama.value = of.nama.value;
-    if (!f.wa.value && of.wa.value) f.wa.value = of.wa.value;
+    // ambil nama & WA dari form pesanan biasa, atau dari pesanan sebelumnya di HP ini
+    const of = form.elements, simpanan = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+    if (!f.nama.value) f.nama.value = of.nama.value || simpanan('cc-nama');
+    if (!f.wa.value) f.wa.value = of.wa.value || simpanan('cc-wa');
     syncChLokasi();
     $('[data-ch-error]').hidden = true;
   }
@@ -806,6 +862,7 @@
     try {
       const r = await api('pesan', data);
       tOrder = { kode: r.kode, token: r.token }; saveT();
+      try { localStorage.setItem('cc-wa', data.wa); localStorage.setItem('cc-nama', data.nama); } catch (e2) { /* abaikan */ }
       delete r.token; tData = r;
       renderPill(); fillBayar(); step('bayar');
     } catch (err) {
@@ -884,10 +941,11 @@
       { el: '.hero .status', judul: 'Cek jadwal pre-order', teks: 'Di sini tertulis pre-order sedang buka atau tutup, untuk hari apa, dan sampai jam berapa.' },
       { el: () => kartu() && $('.sizes', kartu()), judul: 'Pilih ukuran', teks: 'Small 12 oz, Medium 14 oz, atau Large 16 oz. Harganya ikut berubah.' },
       { el: () => kartu() && $('[data-add]', kartu()), judul: 'Tekan Tambah', teks: 'Minumannya masuk keranjang. Bisa tambah beberapa minuman sekaligus.' },
-      { el: '.nav [data-open-order]', judul: 'Buka pesanan', teks: 'Setelah menambah minuman, tekan Pesan di kanan atas. Angkanya menunjukkan jumlah minuman. Lalu isi nama, nomor WhatsApp, dan alamat antar.' },
-      { el: null, judul: 'Kirim ke WhatsApp', teks: 'Tekan Kirim ke WhatsApp, lalu tekan kirim di chat-nya. Pesananmu langsung tercatat di tim kami dengan kode pesanan, dan admin membalas untuk konfirmasi.' },
-      { el: '#challenge .ch-game', judul: 'Mau berhadiah?', teks: 'Main Caffeine Challenge di sini. Latihan gratis; paket tantangan 1 cup Medium dengan bonus sesuai skormu.' },
-      { el: '[data-poin]', judul: 'Cap dan status pesanan', teks: 'Tulis nomor WhatsApp-mu di sini untuk melihat cap kartu stamp, voucher, skor tantangan, dan status pesananmu.', tombol: 'Siap pesan' }
+      { el: '.nav [data-open-order]', judul: 'Buka pesanan', teks: 'Tekan Pesan di kanan atas, isi nama, nomor WhatsApp, dan alamat antar, lalu tekan Kirim lewat WhatsApp. Pesananmu langsung tercatat di tim kami.' },
+      { el: '#challenge .hadiah', judul: 'Game berhadiah', teks: 'Latihan gratis. Ambil paket tantangan (1 cup Medium + main sekali), lalu skormu menentukan bonusnya: voucher, cap tambahan, atau naik ke Large. Gamenya ada tepat di bawah.' },
+      { el: '[data-kartu]', judul: 'Kartu stamp digital', teks: 'Setiap pesanan selesai dapat 1 cap. Kumpulkan 5 cap, tukar dengan 1 cup Small gratis. Tidak perlu kartu kertas.' },
+      { el: '[data-poin-form]', judul: 'Cek kartumu', teks: 'Tulis nomor WhatsApp yang kamu pakai saat pesan untuk melihat cap, voucher, skor tantangan, dan status pesananmu.' },
+      { el: '[data-qr]', judul: 'Segera: QR di cup', teks: 'Nanti cukup scan QR di kemasan untuk langsung membuka kartu stamp dan skormu.', tombol: 'Siap pesan' }
     ], { kunci: 'pesan-v1' });
   }
   $$('[data-tur-mulai]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); turPesan(); }));

@@ -54,13 +54,16 @@ dan paket Challenge (Cek transfer → Tandai lunas → main → Siap diantar). A
 - Setiap aksi (termasuk membuka WA) masuk riwayat dengan nama dan jam, dan dikirim sebagai notifikasi ke HP admin lain.
   Halaman yang terbuka langsung memuat ulang saat notifikasi datang. Tombol "Salin daftar antar" untuk pengantar.
 - Panduan interaktif (`public/assets/js/tur.js`): di web utama kunjungan pertama ditawari dulu lewat sambutan
-  (Tunjukkan cara pesan / Lewati / Cek cap); bisa dibuka lagi lewat "Cara pesan". CC Admin punya panduan sendiri.
+  (Tunjukkan cara pesan / Lewati / Cek cap); bisa dibuka lagi lewat "Cara pesan". 8 langkah: jadwal, ukuran, Tambah,
+  Pesan, game berhadiah, kartu stamp, cek kartu, QR di cup. CC Admin punya panduan sendiri.
 - Pemeriksaan otomatis pesanan web: di luar jadwal PO, total di WA beda dengan hitungan server, cap/voucher belum
   cukup. Pesanan disimpan dulu di HP pembeli dan dikirim ulang kalau koneksi putus.
 
 ### Kartu stamp digital & cek pesanan (`/api/poin?wa=`)
-Nomor WhatsApp = identitas pelanggan. Bagian **Member** di web utama menampilkan cap, cup gratis, voucher Challenge,
-skor terbaik, dan status 10 pesanan terakhir (nama disamarkan, tanpa alamat). Aturan di `netlify/functions/lib/poin.mjs`:
+Nomor WhatsApp = identitas pelanggan. Bagian **Kartu stamp** (`/#member`) di web utama menampilkan cap, cup gratis,
+voucher Challenge, skor terbaik, dan status 10 pesanan terakhir (nama disamarkan, tanpa alamat). Di HP yang pernah
+pesan/cek, kartu langsung terisi saat bagian itu terlihat, dan form pesanan terisi nama & nomor serta otomatis memilih
+"Sudah pernah beli". Pengecekan dibatasi 60 kali per 10 menit per jaringan. Aturan di `netlify/functions/lib/poin.mjs`:
 1 pesanan selesai = 1 cap; Challenge skor 1.800–2.999 = +1 cap; 5 cap = 1 cup Small gratis; Challenge skor
 < 1.800 = voucher Rp1.000. Di form pesanan, pilihan tukar cap/voucher otomatis terkunci kalau saldonya belum cukup.
 
@@ -122,4 +125,4 @@ scripts/dev-server.mjs           server uji lokal
 ```
 
 ## Tahap berikutnya
-1. QR di cup + poin digital (nomor WhatsApp sebagai akun)
+1. QR di cup: arahkan ke `https://codecaffeine-ump.netlify.app/#member` (kartu stamp & skor langsung terbuka)

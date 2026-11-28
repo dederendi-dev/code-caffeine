@@ -398,12 +398,17 @@ label.f input, label.f textarea {
   const waktu = iso => iso ? fmt.format(new Date(iso)) : '';
   const STATUS_CH = { menunggu_bayar: ['Menunggu transfer', ''], cek_admin: ['Cek transfer', 'warn'], lunas: ['Lunas, belum main', 'ok'], main: ['Sedang main', 'ok'], selesai: ['Selesai main', 'ok'], batal: ['Batal', 'off'] };
   const STATUS_WEB = { baru: ['Baru', 'warn'], diproses: ['Diproses', ''], batal: ['Batal', 'off'] };
+  // Satu label status yang sama dengan CC Admin: selesai = sudah diantar/diambil
+  function statusOf(r) {
+    if (batal(r)) return ['Batal', 'off'];
+    if (r.diantar) return ['Selesai', 'ok'];
+    if (r.antar_at) return [r.cara_terima === 'Diantar' ? 'Sedang diantar' : 'Siap diambil', ''];
+    return (isWeb(r) ? STATUS_WEB[r.status || 'baru'] : STATUS_CH[r.status]) || [r.status, ''];
+  }
   function chips(r) {
-    const out = [];
-    const [t, c] = (isWeb(r) ? STATUS_WEB[r.status || 'baru'] : STATUS_CH[r.status]) || [r.status, ''];
-    out.push(`<span class="chip ${c}">${esc(t)}</span>`);
+    const [t, c] = statusOf(r);
+    const out = [`<span class="chip ${c}">${esc(t)}</span>`];
     if (isWeb(r) && !batal(r)) out.push(r.lunas ? '<span class="chip ok">Lunas</span>' : `<span class="chip">${esc(r.bayar || 'Bayar')} belum lunas</span>`);
-    if (r.diantar) out.push('<span class="chip ok">Diantar</span>');
     return out.join('');
   }
   function detail(r) {
@@ -524,7 +529,7 @@ label.f input, label.f textarea {
     const H = ['Jenis', 'Kode', 'Masuk', 'Untuk hari', 'Jam', 'Nama', 'WhatsApp', 'Pesanan', 'Cup', 'Total', 'Bayar', 'Status', 'Lunas', 'Diantar', 'Cara terima', 'Lokasi', 'Catatan', 'Pernah beli', 'Tahu dari'];
     const v = r => [isWeb(r) ? 'Web' : 'Challenge', r.kode, waktu(r.dibuat), hari(r), r.jam, r.nama, r.wa,
       isWeb(r) ? r.pesanan : `${r.menuNama} Medium (paket)${r.hadiah ? ' → ' + r.hadiah : ''}`, cupOf(r), totalOf(r),
-      isWeb(r) ? r.bayar : 'DANA', r.status || 'baru', lunas(r) ? 'Ya' : 'Tidak', r.diantar ? 'Ya' : 'Tidak', r.cara_terima, r.lokasi, r.catatan, r.pernah_beli, r.sumber];
+      isWeb(r) ? r.bayar : 'DANA', statusOf(r)[0], lunas(r) ? 'Ya' : 'Tidak', r.diantar ? 'Ya' : 'Tidak', r.cara_terima, r.lokasi, r.catatan, r.pernah_beli, r.sumber];
     const cell = x => { const s = String(x == null ? '' : x); return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const csv = '﻿' + [H, ...list.map(v)].map(r => r.map(cell).join(';')).join('\r\n');
     const a = document.createElement('a');

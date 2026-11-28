@@ -6,6 +6,7 @@
 <title>Caffeine Challenge · Code Caffeine</title>
 <meta name="description" content="Mini game Code Caffeine. Pesan 1 cup Medium, main sekali, skormu menentukan bonusnya.">
 <meta name="theme-color" content="#faf5ee">
+<script>try { if (window.parent !== window && new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed'); } catch (e) {}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -60,6 +61,14 @@ body {
 }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 /* Ditanam di halaman utama: panggung memenuhi iframe, bingkai diurus halaman */
+.ke-web {
+  position: fixed; z-index: 5; top: max(12px, env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px));
+  display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 14px 0 9px; border-radius: 999px;
+  background: var(--espresso); color: var(--krem); font: 800 13.5px/1 var(--font-body); text-decoration: none;
+}
+.ke-web:focus-visible { outline: 3px solid var(--krema); outline-offset: 2px; }
+body { padding-top: 56px; }
+html.embed .ke-web { display: none; }
 html.embed, html.embed :root { padding: 0; }
 html.embed body { padding: 0; background: var(--krem); }
 html.embed .stage { border-radius: 0; box-shadow: none; }
@@ -181,6 +190,9 @@ button:disabled { cursor: default; opacity: .6; }
 </style>
 </head>
 <body>
+
+<!-- Dibuka langsung (QR poster): jalan pintas ke menu & pemesanan. Disembunyikan saat game ditanam di halaman utama. -->
+<a class="ke-web" href="/"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Lihat menu &amp; pesan</a>
 
 <div class="stage" id="stage">
   <canvas id="c" aria-label="Area permainan Caffeine Challenge"></canvas>

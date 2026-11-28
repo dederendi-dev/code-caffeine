@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Code Caffeine | Es kopi pre-order, antar gratis area UMP</title>
-  <meta name="description" content="Es kopi racikan mahasiswa Teknik Informatika UMP. Pesan lewat WhatsApp sehari sebelumnya, diantar gratis ke kampus UMP dan kos sekitar. Mulai Rp7.000.">
+  <meta name="description" content="Es kopi racikan mahasiswa Teknik Informatika UMP. Pre-order lewat web, diantar gratis ke kampus UMP dan kos sekitar. Mulai Rp7.000, ada game berhadiah dan kartu stamp digital.">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#0E0805" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#F3ECE3" media="(prefers-color-scheme: light)">
@@ -24,6 +24,18 @@
   <link rel="stylesheet" href="/assets/css/style.css">
 </head>
 <body>
+  <!-- Ikon garis, dipakai ulang lewat <use> -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-game" viewBox="0 0 24 24"><path d="M7 8.5h10a4.5 4.5 0 0 1 4.4 5.5l-.7 3.1a2.2 2.2 0 0 1-3.8 1l-2-2.1H9.1l-2 2.1a2.2 2.2 0 0 1-3.8-1l-.7-3.1A4.5 4.5 0 0 1 7 8.5z"/><path d="M8 11.4v3.2M6.4 13h3.2"/><path d="M15.6 12.2h.01M17.6 14h.01" stroke-width="2.6"/></symbol>
+      <symbol id="i-cup" viewBox="0 0 24 24"><path d="M6 9h12"/><path d="M7.4 9a4.6 3.4 0 0 1 9.2 0"/><path d="M12.6 5.7 14.8 1.9"/><path d="M7 9l1.2 11a1.6 1.6 0 0 0 1.6 1.4h4.4a1.6 1.6 0 0 0 1.6-1.4L17 9"/><path d="M7.7 14h8.6"/></symbol>
+      <symbol id="i-tiket" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h15A1.5 1.5 0 0 1 21 7.5V10a2 2 0 0 0 0 4v2.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 16.5V14a2 2 0 0 0 0-4z"/><path d="M15 6.5v11" stroke-dasharray="1.6 2.2"/></symbol>
+      <symbol id="i-cap" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="5.6" stroke-dasharray="1.4 1.8"/><path d="M12 9.6v4.8M9.6 12h4.8"/></symbol>
+      <symbol id="i-naik" viewBox="0 0 24 24"><path d="M5 6.5h14"/><path d="M5.7 6.5l1.4 13a1.6 1.6 0 0 0 1.6 1.5h6.6a1.6 1.6 0 0 0 1.6-1.5l1.4-13"/><path d="M12 17.5v-7M9.2 13.2 12 10.4l2.8 2.8"/></symbol>
+      <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.2"/><path d="M14 14h2.6v2.6H14zM17.9 17.9h2.6v2.6h-2.6zM17.9 14h2.6M14 20.5h1.2"/></symbol>
+      <symbol id="i-hadiah" viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12M12 8v13"/><path d="M12 8C9.5 8 7 7.3 7 5.6 7 4.4 8 3.8 9 4c1.8.4 3 4 3 4zm0 0c2.5 0 5-.7 5-2.4 0-1.2-1-1.8-2-1.6-1.8.4-3 4-3 4z"/></symbol>
+    </defs>
+  </svg>
   <a class="skip" href="#menu">Langsung ke menu</a>
 
   <header class="nav-wrap">
@@ -31,10 +43,10 @@
       <a href="#top" class="brand"><img src="/assets/img/logo-ikon.svg" alt="" width="30" height="31">Code Caffeine</a>
       <ul class="nav-links">
         <li><a href="#menu">Menu</a></li>
+        <li><a href="#challenge">Game</a></li>
+        <li><a href="#member">Kartu stamp</a></li>
         <li><a href="#cara-pesan">Cara pesan</a></li>
         <li><a href="#jadwal">Jadwal</a></li>
-        <li><a href="#member">Member</a></li>
-        <li><a href="#challenge">Game</a></li>
         <li><a href="#tentang">Tentang</a></li>
       </ul>
       <button class="btn btn-solid btn-sm" type="button" data-open-order>
@@ -55,6 +67,10 @@
         <a class="btn btn-solid" href="#menu">Lihat menu</a>
         <a class="btn btn-glass glass" href="#cara-pesan" data-tur-mulai>Cara pesan</a>
       </div>
+      <p class="hero-bonus">
+        <a class="bonus-chip" href="#challenge"><svg class="ik" aria-hidden="true"><use href="#i-game"/></svg>Game berhadiah</a>
+        <a class="bonus-chip" href="#member"><svg class="ik" aria-hidden="true"><use href="#i-cap"/></svg>5 cap = 1 cup gratis</a>
+      </p>
       <figure class="hero-cup">
         <div class="cup-art" data-hero-cup></div>
         <figcaption class="callout glass c1"><b data-hero-name>Dirty Latte</b>menu andalan</figcaption>
@@ -75,52 +91,81 @@
       <div class="wrap"><p class="note">Small 12 oz, Medium 14 oz, Large 16 oz.</p></div>
     </section>
 
-    <!-- CAFFEINE CHALLENGE: game langsung di halaman -->
-    <section class="section" id="challenge" aria-labelledby="ch-title">
-      <div class="wrap ch-split">
-        <div class="head ch-head">
-          <h2 id="ch-title">Caffeine Challenge</h2>
-          <p>Mini game buatan tim kami. Latihan gratis kapan saja. Mau berhadiah? Ambil paket tantangan: 1 cup Medium, main sekali, dan skormu menentukan bonusnya.</p>
-          <ul class="ch-tiers">
-            <li><b>Skor di bawah 1.800</b><span>Medium + voucher Rp1.000 untuk pesanan berikutnya</span></li>
-            <li><b>Skor 1.800</b><span>Medium + 1 cap tambahan di kartu stamp</span></li>
-            <li><b>Skor 3.000</b><span>Cup kamu di-upgrade ke Large</span></li>
-          </ul>
-          <p class="ch-how">Tekan <b>Tantangan</b> di game, pilih minuman, lalu transfer ke admin. Begitu admin mengonfirmasi, tantangan langsung terbuka di sini.</p>
-          <div class="ch-status glass" data-ch-status hidden>
-            <span class="ch-dot" aria-hidden="true"></span>
-            <span class="ch-status-text" data-ch-status-text></span>
-            <button type="button" class="btn btn-glass glass" data-ch-status-btn>Lihat</button>
+    <!-- BONUS: Caffeine Challenge + kartu stamp digital (diberi latar hangat supaya tidak terlewat) -->
+    <div class="bonus">
+      <p class="bonus-tag"><svg class="ik" aria-hidden="true"><use href="#i-hadiah"/></svg>Bonus untuk pelanggan</p>
+
+      <!-- CAFFEINE CHALLENGE: game langsung di halaman -->
+      <section class="section" id="challenge" aria-labelledby="ch-title">
+        <div class="wrap ch-split">
+          <div class="head ch-head">
+            <h2 id="ch-title">Caffeine Challenge</h2>
+            <p>Mini game buatan tim kami, latihannya gratis. Mau berhadiah? Ambil paket tantangan: 1 cup Medium dan main sekali. Skormu menentukan bonusnya.</p>
+            <ul class="hadiah" aria-label="Bonus sesuai skor">
+              <li><svg class="ik" aria-hidden="true"><use href="#i-tiket"/></svg><b>Voucher Rp1.000</b><span>Skor di bawah 1.800</span></li>
+              <li><svg class="ik" aria-hidden="true"><use href="#i-cap"/></svg><b>+1 cap stamp</b><span>Skor 1.800 sampai 2.999</span></li>
+              <li><svg class="ik" aria-hidden="true"><use href="#i-naik"/></svg><b>Naik ke Large</b><span>Skor 3.000 ke atas</span></li>
+            </ul>
+            <ol class="alur" aria-label="Cara ikut tantangan">
+              <li><span>Tekan <b>Tantangan</b> di game</span></li>
+              <li><span>Transfer, admin mengecek</span></li>
+              <li><span>Main sekali, bonus tercatat</span></li>
+            </ol>
+            <div class="ch-status glass" data-ch-status hidden>
+              <span class="ch-dot" aria-hidden="true"></span>
+              <span class="ch-status-text" data-ch-status-text></span>
+              <button type="button" class="btn btn-glass glass" data-ch-status-btn>Lihat</button>
+            </div>
+          </div>
+          <div class="ch-game">
+            <iframe src="/main/?embed=web" title="Caffeine Challenge" data-ch-frame></iframe>
           </div>
         </div>
-        <div class="ch-game">
-          <iframe src="/main/?embed=web" title="Caffeine Challenge" data-ch-frame></iframe>
-        </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- ALASAN -->
-    <section class="section" aria-labelledby="why-title">
-      <div class="wrap">
-        <header class="head">
-          <h2 id="why-title">Yang kami jaga di setiap cup.</h2>
-        </header>
-        <ul class="bento">
-          <li class="tile glass">
-            <h3>Takaran baku</h3>
-            <p>Setiap minuman dibuat dengan resep dan takaran yang sama, jadi rasanya nggak untung-untungan.</p>
-          </li>
-          <li class="tile glass">
-            <h3>Rp0 ongkir</h3>
-            <p>Diantar ke kampus UMP dan kos sekitar. Mau ambil sendiri di Kembaran juga bisa.</p>
-          </li>
-          <li class="tile glass">
-            <h3>Mulai <span data-min-price>Rp7.000</span></h3>
-            <p>Harga mahasiswa. Bayar lewat transfer atau tunai.</p>
-          </li>
-        </ul>
-      </div>
-    </section>
+      <!-- MEMBER: KARTU STAMP DIGITAL + CEK POIN DENGAN NOMOR WA -->
+      <section class="section" id="member" aria-labelledby="stamp-title">
+        <div class="wrap member">
+          <div class="head member-head">
+            <h2 id="stamp-title">Beli lima kali, gratis satu cup.</h2>
+            <p>Setiap pesanan yang selesai dapat satu cap, berapa pun jumlah cup-nya. Semuanya tercatat lewat nomor WhatsApp yang kamu pakai saat pesan, jadi tidak perlu bawa kartu.</p>
+            <ul class="rules">
+              <li>Sudah lima cap? Saat pesan, pilih <b>Sudah pernah beli</b> lalu centang <b>Tukar kartu stamp</b>. Satu minuman Small, menu bebas, jadi gratis.</li>
+              <li>Voucher dan cap bonus dari Caffeine Challenge juga masuk ke nomormu.</li>
+            </ul>
+          </div>
+          <div class="poin glass" data-poin>
+            <div class="kartu-muka" data-kartu>
+              <div class="kartu-top">
+                <img src="/assets/img/logo-ikon.svg" alt="" width="26" height="27">
+                <b>Kartu stamp digital</b>
+              </div>
+              <div class="cap" data-cap role="img" aria-label="0 dari 5 cap">
+                <i><svg aria-hidden="true"><use href="#i-cup"/></svg></i>
+                <i><svg aria-hidden="true"><use href="#i-cup"/></svg></i>
+                <i><svg aria-hidden="true"><use href="#i-cup"/></svg></i>
+                <i><svg aria-hidden="true"><use href="#i-cup"/></svg></i>
+                <i class="free"><span>Gratis</span></i>
+              </div>
+              <p class="kartu-aturan">5 cap = 1 cup Small gratis</p>
+            </div>
+            <form class="poin-form" data-poin-form novalidate>
+              <label for="poin-wa">Cek cap, voucher, skor, dan status pesananmu</label>
+              <div class="poin-row">
+                <input id="poin-wa" name="poin_wa" type="tel" inputmode="tel" autocomplete="tel" placeholder="0812 3456 7890" required>
+                <button class="btn btn-solid" type="submit">Cek</button>
+              </div>
+              <small class="hint">Pakai nomor yang sama dengan saat pesan.</small>
+            </form>
+            <div class="poin-hasil" data-poin-hasil aria-live="polite"></div>
+          </div>
+          <div class="qr glass" data-qr>
+            <svg class="ik" aria-hidden="true"><use href="#i-qr"/></svg>
+            <p><b>Segera: QR Code di cup</b>Scan QR di kemasan untuk langsung membuka kartu stamp dan skor tantanganmu.</p>
+          </div>
+        </div>
+      </section>
+    </div>
 
     <!-- CARA PESAN -->
     <section class="section" id="cara-pesan" aria-labelledby="how-title">
@@ -129,15 +174,15 @@
           <h2 id="how-title">Pesan dalam tiga langkah.</h2>
         </header>
         <ol class="steps">
-          <li class="glass">
+          <li>
             <h3>Pilih minuman</h3>
             <p>Tentukan menu, ukuran, dan jumlahnya.</p>
           </li>
-          <li class="glass">
+          <li>
             <h3>Kirim lewat WhatsApp</h3>
             <p>Isi nama, nomor WhatsApp, dan cara terima. Pesananmu terbuka rapi di WhatsApp, tinggal tekan kirim. Batas pre-order ada di jadwal di bawah.</p>
           </li>
-          <li class="glass">
+          <li>
             <h3>Terima dan bayar</h3>
             <p>Diantar ke kampus atau kos tanpa ongkir, atau ambil sendiri di Kembaran. Bayar transfer atau tunai.</p>
           </li>
@@ -157,29 +202,26 @@
       </div>
     </section>
 
-    <!-- MEMBER: KARTU STAMP DIGITAL + CEK POIN DENGAN NOMOR WA -->
-    <section class="section" id="member" aria-labelledby="stamp-title">
-      <div class="wrap split">
-        <div class="head">
-          <h2 id="stamp-title">Beli lima kali, gratis satu cup.</h2>
-          <p>Setiap pesanan yang selesai otomatis dapat satu cap, berapa pun jumlah cup-nya. Semuanya tercatat lewat nomor WhatsApp yang kamu pakai saat pesan, jadi tidak perlu bawa kartu.</p>
-          <ul class="rules">
-            <li>Sudah lima cap? Saat pesan, pilih <b>Sudah pernah beli</b> lalu centang <b>Tukar kartu stamp</b>. Satu minuman Small, menu bebas, jadi gratis.</li>
-            <li>Voucher dan cap bonus dari Caffeine Challenge juga masuk ke nomormu.</li>
-          </ul>
-          <p class="later"><b>Segera: QR Code di cup.</b> Scan untuk langsung membuka kartu stamp dan skor tantanganmu.</p>
-        </div>
-        <div class="poin glass" data-poin>
-          <form class="poin-form" data-poin-form novalidate>
-            <label for="poin-wa">Cek cap, voucher, skor, dan status pesananmu</label>
-            <div class="poin-row">
-              <input id="poin-wa" name="poin_wa" type="tel" inputmode="tel" autocomplete="tel" placeholder="Nomor WhatsApp, misalnya 0812…" required>
-              <button class="btn btn-solid" type="submit">Cek</button>
-            </div>
-            <small class="hint">Pakai nomor yang sama dengan saat pesan.</small>
-          </form>
-          <div class="poin-hasil" data-poin-hasil aria-live="polite"></div>
-        </div>
+    <!-- ALASAN -->
+    <section class="section" aria-labelledby="why-title">
+      <div class="wrap">
+        <header class="head">
+          <h2 id="why-title">Yang kami jaga di setiap cup.</h2>
+        </header>
+        <ul class="janji glass">
+          <li>
+            <h3>Takaran baku</h3>
+            <p>Setiap minuman dibuat dengan resep dan takaran yang sama, jadi rasanya nggak untung-untungan.</p>
+          </li>
+          <li>
+            <h3>Rp0 ongkir</h3>
+            <p>Diantar ke kampus UMP dan kos sekitar. Mau ambil sendiri di Kembaran juga bisa.</p>
+          </li>
+          <li>
+            <h3>Mulai <span data-min-price>Rp7.000</span></h3>
+            <p>Harga mahasiswa. Bayar lewat transfer atau tunai.</p>
+          </li>
+        </ul>
       </div>
     </section>
 
@@ -456,7 +498,7 @@
   <dialog class="sambut" data-sambut aria-labelledby="sambut-judul">
     <img src="/assets/img/logo-ikon.svg" alt="" width="44" height="46">
     <h2 id="sambut-judul">Selamat datang di Code Caffeine</h2>
-    <p>Baru pertama ke sini? Kami bisa tunjukkan cara pesannya langkah demi langkah, kurang dari satu menit.</p>
+    <p>Baru pertama ke sini? Kami tunjukkan cara pesan, game berhadiah, dan kartu stamp digital langkah demi langkah, kurang dari satu menit.</p>
     <div class="sambut-aksi">
       <button class="btn btn-solid" type="button" data-sambut-tur>Tunjukkan cara pesan</button>
       <button class="btn btn-glass glass" type="button" data-sambut-lewati>Lewati, langsung lihat menu</button>
