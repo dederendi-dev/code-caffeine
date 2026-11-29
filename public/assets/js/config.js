@@ -34,7 +34,7 @@ var CC_CONFIG = {
     {
       tanggal: '2026-11-29',                 // Minggu
       poBuka: '2026-11-27 00:00',
-      poTutup: '2026-11-29 12:00',
+      poTutup: '2026-11-29 13:00',
       serahTerima: { mulai: '15:00', selesai: '18:00' },
       slot: ['15.00–16.00', '16.00–17.00', '17.00–18.00']
     }
