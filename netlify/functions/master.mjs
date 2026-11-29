@@ -10,7 +10,7 @@ import { daftarAdmin, linkBaru, aturAktif } from './lib/adminkey.mjs';
 import { hapusLanggananAdmin } from './lib/push.mjs';
 import { KEY, kedaluwarsa, hadiahTeks } from './lib/pesanan.mjs';
 import { bacaOverride, gabung, validasi, simpanConfig, hapusOverride } from './lib/katalog.mjs';
-import { urlKuis, KODE_UMUM } from './lib/kuis.mjs';
+import { urlKuis, KODE_UMUM, JUMLAH_SOAL, LULUS_MIN } from './lib/kuis.mjs';
 
 export const config = { path: '/api/master/*' };
 
@@ -78,7 +78,7 @@ export default async (req) => {
       ...ch.map(p => ({ kode: p.kode, jenis: 'challenge', nama: p.nama, untuk: p.untuk, untuk_ms: p.untuk_ms || 0, dibuat: p.dibuat, isi: `${p.menuNama} (Challenge)`,
         cup: p.tier === 'large' ? { S: 0, M: 0, L: 1 } : { S: 0, M: 1, L: 0 }, url: urlKuis(origin, p.kode) }))
     ].sort((a, b) => (b.untuk_ms - a.untuk_ms) || Date.parse(a.dibuat) - Date.parse(b.dibuat));
-    return json({ admin, daftar, umum: urlKuis(origin, KODE_UMUM) });
+    return json({ admin, daftar, umum: urlKuis(origin, KODE_UMUM), soal: JUMLAH_SOAL, lulus: LULUS_MIN });
   }
 
   if (req.method !== 'POST') return fail('Metode tidak didukung.', 405);

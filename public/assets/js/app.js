@@ -752,7 +752,7 @@
     $('[data-bayar-qris]').closest('.seg').classList.remove('seg-3');
     const t = form.querySelector('input[name="bayar"][value="Transfer"]'); if (t) t.checked = true;
   }
-  if (!QRIS) pilihBayarCadangan();
+  if (!QRIS) { pilihBayarCadangan(); $$('[data-teks-qris]').forEach(el => { el.hidden = true; }); }
   function resetForm() {
     $('[data-qris-sent]').hidden = true;
     $('[data-sent-text]').innerHTML = SENT_TEXT;
@@ -1075,7 +1075,7 @@
       { el: '#challenge .hadiah', judul: 'Game berhadiah', teks: 'Latihan gratis. Ambil paket tantangan (1 cup Medium + main sekali), lalu skormu menentukan bonusnya: voucher, cap tambahan, atau naik ke Large. Gamenya ada tepat di bawah.' },
       { el: '[data-kartu]', judul: 'Kartu stamp digital', teks: 'Setiap pesanan selesai dapat 1 cap. Kumpulkan 5 cap, tukar dengan 1 cup Small gratis. Tidak perlu kartu kertas.' },
       { el: '[data-poin-form]', judul: 'Cek kartumu', teks: 'Tulis nomor WhatsApp yang kamu pakai saat pesan untuk melihat cap, voucher, skor tantangan, dan status pesananmu.' },
-      { el: '[data-qr]', judul: 'QR di setiap cup', teks: 'Setiap cup ada stiker QR. Scan, jawab 3 soal seputar kopi dan IT. Kalau benar semua, +1 cap masuk ke kartu stamp-mu.', tombol: 'Siap pesan' }
+      { el: '[data-qr]', judul: 'QR di setiap cup', teks: 'Setiap cup ada stiker QR. Scan, lalu jawab 5 soal tentang Code Caffeine. Petunjuknya ada di web ini dan di cup-mu. Benar semua, +1 cap masuk ke kartu stamp-mu.', tombol: 'Siap pesan' }
     ], { kunci: 'pesan-v1' });
   }
   $$('[data-tur-mulai]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); turPesan(); }));

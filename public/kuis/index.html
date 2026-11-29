@@ -42,17 +42,41 @@
       <a class="btn btn-solid" href="/#member">Lihat kartu stamp</a>
     </section>
 
-    <!-- Kuis -->
-    <form class="kuis-tahap" data-tahap="kuis" novalidate hidden>
+    <!-- Pembuka: aturan + nomor WhatsApp -->
+    <form class="kuis-tahap" data-tahap="awal" novalidate hidden>
       <div class="kuis-intro">
         <h1 data-sapa>Hai!</h1>
-        <p>Jawab <b>3 soal</b> seputar kopi dan dunia IT. Kalau <b>benar semua</b>, <b>+1 cap</b> masuk ke kartu stamp&#8209;mu. Setelah itu, bantu kami dengan 2 pertanyaan singkat.</p>
-        <ol class="kuis-peta" aria-label="Isi halaman ini">
-          <li>3 soal kuis</li>
-          <li>2 pertanyaan untuk kami</li>
-          <li>Nomor WhatsApp</li>
-        </ol>
+        <p>Jawab <b data-n-soal>5 soal</b> tentang Code Caffeine. Kalau <b data-syarat>benar semua</b>, <b>+1 cap</b> masuk ke kartu stamp&#8209;mu.</p>
       </div>
+
+      <div class="kuis-petunjuk glass">
+        <p><b>Jawabannya tidak bisa ditanyakan ke AI.</b> Petunjuknya tersebar di web Code Caffeine, di game Caffeine Challenge, dan di stiker cup yang sedang kamu pegang.</p>
+        <a class="btn btn-glass glass" href="/" target="_blank" rel="noopener">Buka web Code Caffeine</a>
+      </div>
+
+      <ul class="kuis-aturan">
+        <li>Satu nomor WhatsApp hanya bisa menjawab sekali per pesanan. Jawaban yang sudah dikirim tidak bisa diubah.</li>
+        <li>Soalnya tetap sama walau halaman tertutup, dan jawabanmu tersimpan di HP ini sampai dikirim.</li>
+        <li>Setelah soal, ada 2 pertanyaan singkat untuk membantu kami.</li>
+      </ul>
+
+      <label class="field kuis-wa">
+        <span>Nomor WhatsApp</span>
+        <input name="wa" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0812 3456 7890" required>
+        <small class="hint">Bonus cap masuk ke kartu stamp nomor ini.</small>
+      </label>
+
+      <p class="form-error" data-error-awal role="alert" hidden></p>
+      <button class="btn btn-solid btn-wide" type="submit" data-mulai>Mulai kuis</button>
+    </form>
+
+    <!-- Kuis -->
+    <form class="kuis-tahap" data-tahap="kuis" novalidate hidden>
+      <div class="kuis-bar glass">
+        <span data-progres aria-live="polite">0 dari 5 soal terjawab</span>
+        <a href="/" target="_blank" rel="noopener">Cari petunjuk di web</a>
+      </div>
+      <p class="kuis-untuk">Menjawab sebagai <b data-wa-tampil></b> <button type="button" class="kuis-ganti" data-ganti-wa>Ganti nomor</button></p>
 
       <ol class="kuis-soal" data-soal></ol>
 
@@ -81,14 +105,9 @@
         </label>
       </fieldset>
 
-      <label class="field kuis-wa">
-        <span>Nomor WhatsApp</span>
-        <input name="wa" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0812 3456 7890" required>
-        <small class="hint">Bonus cap masuk ke kartu stamp nomor ini. Satu nomor hanya bisa menjawab sekali per pesanan.</small>
-      </label>
-
       <p class="form-error" data-error role="alert" hidden></p>
       <button class="btn btn-solid btn-wide" type="submit" data-kirim>Kirim jawaban</button>
+      <p class="kuis-catatan">Cek lagi sebelum kirim. Jawaban hanya bisa dikirim sekali.</p>
     </form>
 
     <!-- Hasil -->

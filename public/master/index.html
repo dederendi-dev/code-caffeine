@@ -239,11 +239,11 @@ label.f input, label.f textarea {
 
   <!-- ============ ADMIN ============ -->
   <section data-pane="kuis" hidden>
-    <p class="note">Jawaban dari QR di stiker cup. Kuis benar semua memberi +1 cap ke nomor penjawab. Umpan balik di bawah bisa langsung dipakai untuk laporan (validasi konsumen).</p>
+    <p class="note">Jawaban dari QR di stiker cup (5 soal per orang, diambil acak dari data web, game, dan stiker). Kuis benar semua memberi +1 cap ke nomor penjawab. Umpan balik di bawah bisa langsung dipakai untuk laporan (validasi konsumen).</p>
     <div class="sum">
       <div><b class="num" data-k-n>0</b><span>Jawaban</span></div>
       <div><b class="num" data-k-rasa>–</b><span>Rata-rata rasa (1–5)</span></div>
-      <div><b class="num" data-k-lulus>–</b><span>Benar semua</span></div>
+      <div><b class="num" data-k-lulus>–</b><span>Lolos dapat cap</span></div>
       <div><b class="num" data-k-cap>0</b><span>Cap diberikan</span></div>
     </div>
     <div class="tools">
@@ -870,7 +870,7 @@ label.f input, label.f textarea {
     $('[data-k-rating]').innerHTML = n ? [5, 4, 3, 2, 1].map(r => bar(`${r}. ${RAT[r - 1]}`, kuis.filter(k => k.rating === r).length, n)).join('') : '<p class="note">Belum ada jawaban.</p>';
     const tk = {}; kuis.forEach(k => { tk[k.tingkatkan] = (tk[k.tingkatkan] || 0) + 1; });
     $('[data-k-tingkat]').innerHTML = n ? Object.entries(tk).sort((a, b) => b[1] - a[1]).map(([t, c]) => bar(t, c, n)).join('') : '<p class="note">Belum ada jawaban.</p>';
-    const so = {}; kuis.forEach(k => (k.soal || []).forEach(q => { const o = so[q.id] || (so[q.id] = { teks: q.teks, n: 0, b: 0 }); o.n++; if (q.benar) o.b++; }));
+    const so = {}; kuis.forEach(k => (k.soal || []).forEach(q => { const o = so[q.id] || (so[q.id] = { teks: q.label || q.teks, n: 0, b: 0 }); o.n++; if (q.benar) o.b++; }));
     $('[data-k-soal]').innerHTML = Object.keys(so).length ? Object.values(so).sort((a, b) => a.b / a.n - b.b / b.n).map(o => bar(`${o.teks} (dijawab ${o.n}x)`, o.b, o.n)).join('') : '<p class="note">Belum ada jawaban.</p>';
     const sar = kuis.filter(k => k.saran);
     $('[data-k-saran]').innerHTML = sar.length ? sar.map(k => `<div class="saran"><p>${esc(k.saran)}</p><small>${esc(k.nama_pesanan || 'Stiker umum')} · ${esc(k.isi || '')} · rasa ${k.rating}/5 · ${esc(waktu(k.t))}</small></div>`).join('') : '<p class="note">Belum ada saran tertulis.</p>';
@@ -879,10 +879,10 @@ label.f input, label.f textarea {
   $('[data-k-csv]').addEventListener('click', () => {
     const maxQ = Math.max(0, ...kuis.map(k => (k.soal || []).length));
     const head = ['Waktu', 'Kode pesanan', 'Jenis', 'Nama pesanan', 'WA penjawab', 'Isi pesanan', 'Benar', 'Jumlah soal', 'Dapat cap', 'Nilai rasa (1-5)', 'Perlu ditingkatkan', 'Saran'];
-    for (let i = 1; i <= maxQ; i++) head.push(`Soal ${i}`, `Jawaban ${i}`, `Benar ${i}`);
+    for (let i = 1; i <= maxQ; i++) head.push(`Soal ${i}`, `Jawaban ${i}`, `Kunci ${i}`, `Benar ${i}`);
     const lines = [head, ...kuis.map(k => {
       const r = [waktu(k.t), k.kode, k.jenis, k.nama_pesanan || '', k.wa, k.isi || '', k.benar, k.total, k.hadiah ? 'Ya' : 'Tidak', k.rating, k.tingkatkan, k.saran || ''];
-      (k.soal || []).forEach(q => r.push(q.teks, q.jawab, q.benar ? 'Ya' : 'Tidak'));
+      (k.soal || []).forEach(q => r.push(q.teks, q.jawab, q.kunci || '', q.benar ? 'Ya' : 'Tidak'));
       return r;
     })].map(r => r.map(v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
     const a = document.createElement('a');

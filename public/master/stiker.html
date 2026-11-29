@@ -179,6 +179,7 @@
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const UK = { S: { nama: 'Small', oz: 12 }, M: { nama: 'Medium', oz: 14 }, L: { nama: 'Large', oz: 16 } };
     const qrCache = {};
+    const ATURAN = { soal: 5, lulus: 5 };   // diperbarui dari server (aturan kuis yang berlaku)
     const qrSvg = url => qrCache[url] || (qrCache[url] = CCQR.svg(url, { ecc: 'Q', tepi: 2, warna: '#1E130C', latar: '#FFFFFF', label: 'QR kuis Code Caffeine' }));
 
     // Nama tercetak: huruf depan kapital, maksimal 2 kata dan 14 huruf
@@ -193,7 +194,8 @@
     function stiker({ size, nama, url, kode }) {
       const kosong = !nama;
       const qr = `<div class="stk-qrw"><span class="stk-tab">${size === 'S' ? 'Scan kuis' : 'Scan untuk kuis'}</span><div class="stk-qr">${qrSvg(url)}</div></div>`;
-      const cta = size === 'S' ? 'Jawab 3 soal,<br>benar semua <b>+1 cap</b>' : 'Jawab 3 soal, benar semua <b>+1 cap</b>';
+      const syarat = ATURAN.lulus < ATURAN.soal ? `benar ${ATURAN.lulus}` : 'benar semua';
+      const cta = size === 'S' ? `Jawab ${ATURAN.soal} soal,<br>${syarat} <b>+1 cap</b>` : `Jawab ${ATURAN.soal} soal, ${syarat} <b>+1 cap</b>`;
       const namaBar = `<div class="stk-nama"><div class="stk-nama-atas"><span><i>//</i>diracik untuk</span>${kode ? `<small>${esc(kode)}</small>` : ''}</div><b class="${kosong ? 'kosong' : ''}">${esc(nama || '')}</b></div>`;
       const top = `<div class="stk-top"><img class="stk-logo" src="/assets/img/logo-ikon.svg" alt=""><span class="stk-merek">Code Caffeine</span><span class="stk-sub">${UK[size].oz} oz</span><span class="stk-kode">while(ngantuk) kopi++;</span></div>`;
       if (size === 'S') return `<div class="stk stk-S">${top}<div class="stk-isi">${qr}</div><div class="stk-kanan"><p class="stk-cta">${cta}</p>${namaBar}</div></div>`;
@@ -238,6 +240,7 @@
         const d = await r.json();
         if (!r.ok) throw new Error(d.error || 'Gagal memuat data.');
         daftar = d.daftar; umum = d.umum;
+        if (d.soal) { ATURAN.soal = d.soal; ATURAN.lulus = d.lulus || d.soal; }
       } catch (e) { pesan(e.message); return; }
       const hari = [];
       for (const p of daftar) { const k = String(p.untuk_ms || p.untuk || '-'); if (!hari.some(h => h.k === k)) hari.push({ k, label: p.untuk || 'Tanpa tanggal' }); }

@@ -10,7 +10,7 @@ Alamat: https://codecaffeine-ump.netlify.app
 - Status buka/tutup otomatis mengikuti jadwal (WIB) di `public/assets/js/config.js`: jadwal rutin (`hariJual`)
   atau hari jual khusus (`jadwalKhusus`). Form hanya bisa mengirim saat pre-order dibuka.
 - Menu 5 minuman x 3 ukuran (Small 12 oz, Medium 14 oz, Large 16 oz) dengan harga dari Excel keuangan.
-- Keranjang dan form pesanan yang mengirim pesan rapi ke WhatsApp. Pembayaran tetap transfer atau tunai.
+- Keranjang dan form pesanan yang mengirim pesan rapi ke WhatsApp. Pembayaran QRIS (nominal otomatis), transfer, atau tunai.
   Setiap pesanan juga masuk ke CC Admin (`/admin/`) dengan kode `Wxxxxx` yang sama dengan di chat WA,
   dan semua admin mendapat notifikasi "Pesanan baru".
 - Kartu stamp (beli 5 kali gratis 1 Small) dan voucher Caffeine Challenge bisa ditukar dari form.
@@ -76,10 +76,17 @@ cek DANA Bisnis.
 
 ### Kuis QR di cup (`/k/<token>`)
 Setiap stiker cup memuat QR ke `/k/<KODE>-<tanda>`; tanda dibuat server dengan HMAC (env **`KUIS_SECRET`**), jadi QR
-tidak bisa ditebak dan halaman kuis tidak bisa dipakai tanpa QR (tidak ditautkan dari web utama). Isi: 3 soal acak
-(2 pilihan ganda + 1 isian, kopi & IT, kunci hanya di server, `lib/kuis.mjs`) + 2 pertanyaan umpan balik (nilai rasa
-1–5, hal yang perlu ditingkatkan) + saran opsional. Benar semua = +1 cap ke nomor WA penjawab. Jatah: 1 jawaban per
-cup di pesanan, satu nomor sekali per pesanan; stiker tanpa nama memakai kuis umum (satu nomor sekali). Jawaban di
+tidak bisa ditebak dan halaman kuis tidak bisa dipakai tanpa QR (tidak ditautkan dari web utama). Alur: nomor WA dulu,
+lalu 5 soal + 2 pertanyaan umpan balik (nilai rasa 1–5, hal yang perlu ditingkatkan) + saran opsional.
+
+Soal (`lib/kuis.mjs`) sengaja tidak bisa dijawab AI: diambil dari hal yang hanya ada di Code Caffeine dan dihitung
+dari pengaturan toko yang berlaku (jadi ikut berubah kalau harga/menu diubah di master admin). Satu sesi = 1 soal
+tulisan di stiker cup + 2 pilihan ganda dari web/game (harga, urutan menu sebagai array, aturan kartu stamp, bonus &
+stage Caffeine Challenge, oz, menu andalan) + 1 hitungan (harga dalam biner/heksadesimal, total harga) + 1 isian
+(nama/jumlah anggota tim, titik ambil, skor minimal bonus). Soal untuk QR + nomor yang sama selalu sama (tidak bisa
+dimuat ulang sampai dapat yang gampang); draf jawaban tersimpan di HP. Kunci hanya dihitung di server.
+Lolos = benar semua (`LULUS_MIN`) → +1 cap ke nomor WA penjawab. Jatah: 1 jawaban per cup di pesanan, satu nomor
+sekali per pesanan; stiker tanpa nama memakai kuis umum (satu nomor sekali). Jawaban (beserta kuncinya) disimpan di
 store Blobs `kuis`, rekapnya di tab **Kuis** master admin (unduh CSV untuk laporan).
 
 ### Stiker cup (`/master/stiker.html`)
