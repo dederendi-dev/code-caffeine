@@ -306,7 +306,7 @@ main { max-width: 680px; margin: 0 auto; padding: 18px 14px calc(110px + env(saf
     if (!isWeb(p)) c.push('<span class="chip tag">Challenge</span>');
     if (g === 'batal') return c.concat('<span class="chip">Batal</span>').join('');
     if (!isWeb(p) && p.status === 'menunggu_bayar') c.push('<span class="chip">Menunggu transfer</span>');
-    else if (!isWeb(p) && p.status === 'cek_admin') c.push('<span class="chip">Cek transfer</span>');
+    else if (!isWeb(p) && p.status === 'cek_admin') c.push(`<span class="chip">Cek ${viaQris(p) ? 'QRIS' : 'transfer'}</span>`);
     else if (g === 'baru') c.push('<span class="chip">Belum diterima</span>');
     if (pj && g === 'proses') c.push(`<span class="chip pj">${p.antar_at ? diantarKata(p) : 'Ditangani'} · ${esc(pj)}</span>`);
     if (g === 'selesai') c.push(`<span class="chip">${p.cara_terima === 'Diantar' ? 'Diantar' : 'Diambil'}${p.diantar_oleh ? ' · ' + esc(p.diantar_oleh) : ''}</span>`);
@@ -327,18 +327,20 @@ main { max-width: 680px; margin: 0 auto; padding: 18px 14px calc(110px + env(saf
   }
 
   /* ---------- pesan WA ke pembeli ---------- */
+  const viaQris = p => (isWeb(p) ? p.bayar : p.bayar_ke && p.bayar_ke.jenis) === 'QRIS';
   function infoBayar() { const b = pembayaran[0]; return b ? `${b.jenis} ${b.nomor}${b.atasNama ? ' a.n. ' + b.atasNama : ''}` : ''; }
   function waText(p, jenis) {
     const halo = `Halo ${p.nama}, saya ${admin} dari Code Caffeine.`;
     const terima = p.cara_terima === 'Diantar' ? `diantar ke ${p.lokasi}` : String(p.lokasi || '').replace(/^Ambil/, 'ambil');
     const isi = isWeb(p) ? p.pesanan : `${p.menuNama} (paket Caffeine Challenge)`;
     const tagih = lunasOf(p) ? 'Pembayaran sudah kami terima.'
+      : p.bayar === 'QRIS' ? `Silakan bayar ${rupiah(nominal(p))} lewat QRIS Code Caffeine (QR yang muncul di web saat pesan, nominal sudah terisi), lalu kirim buktinya di chat ini ya.`
       : p.bayar === 'Transfer' ? `Silakan transfer ${rupiah(nominal(p))}${infoBayar() ? ' ke ' + infoBayar() : ''}, lalu kirim buktinya di chat ini ya.`
       : `Bayarnya tunai ${rupiah(nominal(p))} saat serah terima ya.`;
     if (jenis === 'terima') return [halo, `Pesananmu (${p.kode}) sudah kami terima ✅`, `${isi}`, `Total ${rupiah(nominal(p))}, ${terima}, ${hari(p)}${p.jam ? ' jam ' + p.jam : ''}.`,
       !isWeb(p) ? 'Tantangannya sudah terbuka di web Code Caffeine, tinggal tekan TANTANGAN lalu MULAI.' : tagih, `Saya yang mengurus pesananmu sampai diantar. Terima kasih!`].join('\n');
     if (jenis === 'antar') return p.cara_terima === 'Diantar'
-      ? [halo, `Pesananmu (${p.kode}) sedang diantar ke ${p.lokasi} 🛵 Mohon ditunggu ya.`, lunasOf(p) ? '' : `Mohon siapkan ${rupiah(nominal(p))}${p.bayar === 'Transfer' ? ' atau kirim bukti transfernya' : ''}.`].filter(Boolean).join('\n')
+      ? [halo, `Pesananmu (${p.kode}) sedang diantar ke ${p.lokasi} 🛵 Mohon ditunggu ya.`, lunasOf(p) ? '' : `Mohon siapkan ${rupiah(nominal(p))}${p.bayar === 'Transfer' ? ' atau kirim bukti transfernya' : p.bayar === 'QRIS' ? ' atau kirim bukti bayar QRIS-nya' : ''}.`].filter(Boolean).join('\n')
       : [halo, `Pesananmu (${p.kode}) sudah siap diambil di ${String(p.lokasi).replace(/^Ambil sendiri di /, '')} ✅`, lunasOf(p) ? '' : `Mohon siapkan ${rupiah(nominal(p))}.`].filter(Boolean).join('\n');
     if (jenis === 'batal') return [halo, `Mohon maaf, pesananmu (${p.kode}: ${isi}) kami batalkan${p.alasan_batal && p.alasan_batal !== 'Dibatalkan admin' ? ' karena ' + p.alasan_batal : ''}.`,
       lunasOf(p) ? 'Pembayaranmu akan kami kembalikan, mohon kirim nomor rekening/e-wallet tujuan ya.' : '', 'Terima kasih sudah memesan, semoga lain kali bisa kami layani.'].filter(Boolean).join('\n');
@@ -350,7 +352,7 @@ main { max-width: 680px; margin: 0 auto; padding: 18px 14px calc(110px + env(saf
   // tanya: teks konfirmasi (null = langsung jalan). wa: jenis pesan WA yang dibuka setelah berhasil.
   const AKSI = {
     terima: { label: 'Terima & WA pembeli', wa: 'terima', ok: 'Pesanan diterima. Kamu penanggung jawabnya.' },
-    lunas: { label: 'Tandai lunas', tanya: p => isWeb(p) && p.bayar === 'Tunai' ? `Uang tunai ${rupiah(nominal(p))} dari ${p.nama} sudah diterima?` : `Sudah cek DANA dan ada transfer masuk ${rupiah(nominal(p))} dari ${p.nama}?${isWeb(p) ? '' : ' Tantangan langsung terbuka di HP pembeli.'}`, ya: 'Ya, sudah masuk', ok: 'Ditandai lunas.' },
+    lunas: { label: 'Tandai lunas', tanya: p => isWeb(p) && p.bayar === 'Tunai' ? `Uang tunai ${rupiah(nominal(p))} dari ${p.nama} sudah diterima?` : `Sudah cek DANA${viaQris(p) ? ' Bisnis dan ada pembayaran QRIS' : ' dan ada transfer'} masuk ${rupiah(nominal(p))} dari ${p.nama}?${isWeb(p) ? '' : ' Tantangan langsung terbuka di HP pembeli.'}`, ya: 'Ya, sudah masuk', ok: 'Ditandai lunas.' },
     antar: { label: p => p.cara_terima === 'Diantar' ? 'Antar sekarang & WA' : 'Siap diambil & WA', wa: 'antar', ok: 'Pembeli dikabari.' },
     diantar: { label: p => p.cara_terima === 'Diantar' ? 'Tandai sudah diterima pembeli' : 'Tandai sudah diambil', tanya: p => `${p.nama} sudah menerima pesanannya?${lunasOf(p) ? '' : ' Pembayarannya masih tercatat belum lunas.'}`, ya: 'Ya, selesai', ok: 'Pesanan selesai.' },
     belum_lunas: { label: 'Batalkan tanda lunas', kecil: true, tanya: p => isWeb(p) ? 'Tandai pesanan ini belum lunas lagi?' : 'Kembalikan ke cek transfer? Tantangan di HP pembeli terkunci lagi.', ya: 'Ya, belum lunas', ok: 'Ditandai belum lunas.' },
@@ -369,7 +371,7 @@ main { max-width: 680px; margin: 0 auto; padding: 18px 14px calc(110px + env(saf
       L.push({ t: 'Masuk dari web', done: true, ket: jam(p.dibuat) });
     } else {
       L.push({ t: 'Dipesan pembeli', done: true, ket: jam(p.dibuat) });
-      L.push({ t: 'Pembeli bilang sudah transfer', done: !!p.sudah_bayar_at, ket: jam(p.sudah_bayar_at), pembeli: !p.sudah_bayar_at });
+      L.push({ t: `Pembeli bilang sudah ${viaQris(p) ? 'bayar QRIS' : 'transfer'}`, done: !!p.sudah_bayar_at, ket: jam(p.sudah_bayar_at), pembeli: !p.sudah_bayar_at });
       L.push({ t: 'Lunas (DANA dicek)', done: lunasOf(p), ket: lunasOf(p) ? `${p.lunas_oleh || ''} · ${jam(p.lunas_at)}` : '', aksi: !lunasOf(p) && ['menunggu_bayar', 'cek_admin'].includes(p.status) ? 'lunas' : null });
     }
     L.push({ t: 'Diterima & pembeli di-WA', done: !!pj, ket: pj ? `${pj} · ${jam(p.pj_at || p.diterima_at)}` : '', aksi: bebas && (isWeb(p) || lunasOf(p)) ? 'terima' : null });
@@ -405,7 +407,7 @@ main { max-width: 680px; margin: 0 auto; padding: 18px 14px calc(110px + env(saf
       isWeb(p) ? ['Pesanan', p.pesanan] : ['Paket', `${p.menuNama} Medium`],
       ['Terima', p.cara_terima === 'Diantar' ? 'Diantar ke ' + p.lokasi : p.lokasi],
       ['Jam', `${p.jam || '-'} · ${hari(p)}`],
-      ['Bayar', `${rupiah(nominal(p))} ${isWeb(p) ? p.bayar || '' : 'DANA'}`],
+      ['Bayar', `${rupiah(nominal(p))} ${isWeb(p) ? p.bayar || '' : (p.bayar_ke && p.bayar_ke.jenis) || 'DANA'}`],
       isWeb(p) && p.stamp_gratis ? ['Stamp', `Tukar 5 cap: ${p.stamp_gratis} gratis. ${p.stamp_cek ? (p.stamp_cek.cukup ? `Cap cukup (${p.stamp_cek.sisa}).` : `Cap BELUM cukup (${p.stamp_cek.sisa}/5): tagih harga normal ${rupiah(p.potongan_stamp || 0)}.`) : 'Cek kartunya.'}`] : null,
       isWeb(p) && p.pakai_voucher ? ['Voucher', p.voucher_cek && !p.voucher_cek.cukup ? 'Nomor ini tidak punya voucher Challenge: tagih Rp1.000.' : 'Pakai voucher Rp1.000 (tercatat di nomornya).'] : null,
       p.di_luar_po ? ['Jadwal', 'Masuk di luar jadwal pre-order. Pastikan stok & jam antarnya ke pembeli.'] : null,

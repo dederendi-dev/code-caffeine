@@ -1,0 +1,101 @@
+/* Halaman kuis QR di cup. Memakai token warna & komponen dari style.css. */
+.kuis-wrap { max-width: 560px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom)); }
+.kuis-top { display: flex; align-items: center; gap: 10px; padding: 6px 0 22px; font-family: var(--f-display); font-weight: 600; font-size: 18px; letter-spacing: -.02em; }
+.kuis-top img { width: 34px; height: auto; }
+
+.kuis-tahap[hidden] { display: none !important; }
+.kuis-tengah { display: grid; justify-items: center; text-align: center; gap: 16px; padding: 48px 0; }
+.kuis-tengah h1 { font-family: var(--f-display); font-weight: 600; font-size: clamp(28px, 7vw, 36px); letter-spacing: -.035em; line-height: 1.1; }
+.kuis-tengah p { color: var(--ink2); max-width: 40ch; }
+.kuis-spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--line-strong); border-top-color: var(--accent); animation: kuis-putar .8s linear infinite; }
+@keyframes kuis-putar { to { transform: rotate(360deg); } }
+
+/* Pembuka */
+.kuis-intro h1 { font-family: var(--f-display); font-weight: 600; font-size: clamp(32px, 8.5vw, 44px); letter-spacing: -.04em; line-height: 1.05; }
+.kuis-intro p { margin-top: 12px; color: var(--ink2); font-size: 16px; line-height: 1.55; }
+.kuis-intro b { color: var(--ink); font-weight: 600; }
+.kuis-peta { margin-top: 18px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; counter-reset: peta; }
+.kuis-peta li { counter-increment: peta; display: grid; gap: 6px; font-size: 13px; line-height: 1.3; color: var(--ink2); }
+.kuis-peta li::before {
+  content: counter(peta); width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--f-display); font-size: 13px; font-weight: 600; color: var(--btn-ink); background: var(--accent);
+}
+
+/* Soal */
+.kuis-soal { margin-top: 26px; display: grid; gap: 14px; }
+.kuis-q { padding: 18px; border-radius: 24px; }
+.kuis-no { font-size: 12.5px; font-weight: 600; color: var(--accent); }
+.kuis-teks { margin-top: 6px; font-family: var(--f-display); font-weight: 600; font-size: 19px; line-height: 1.3; letter-spacing: -.015em; }
+.kuis-opsi { margin-top: 14px; display: grid; gap: 8px; }
+.kuis-opsi label, .kuis-chip label, .kuis-rating label { position: relative; }
+.kuis-opsi input, .kuis-chip input, .kuis-rating input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.kuis-opsi span {
+  display: block; padding: 13px 14px 13px 44px; border-radius: 16px; border: 1px solid var(--line-strong);
+  background: var(--field-bg); font-size: 15.5px; line-height: 1.35; position: relative;
+}
+.kuis-opsi span::before {
+  content: ""; position: absolute; left: 14px; top: 50%; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%;
+  border: 2px solid var(--line-strong);
+}
+.kuis-opsi input:checked + span { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.kuis-opsi input:checked + span::before { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 45%, transparent 50%); }
+.kuis-opsi input:focus-visible + span, .kuis-chip input:focus-visible + span, .kuis-rating input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+.kuis-isian {
+  margin-top: 14px; width: 100%; height: 50px; padding: 0 16px; border-radius: 16px; border: 1px solid var(--line-strong);
+  background: var(--field-bg); color: var(--ink); font: 500 17px var(--f-body);
+}
+.kuis-isian:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+.kuis-isian::placeholder { color: var(--ink3); }
+
+/* Umpan balik */
+.kuis-umpan { margin-top: 26px; padding: 20px 18px; border-radius: 24px; border: 0; display: grid; gap: 20px; }
+.kuis-umpan legend { float: left; width: 100%; font-family: var(--f-display); font-weight: 600; font-size: 20px; letter-spacing: -.02em; }
+.kuis-umpan legend + * { clear: both; }
+.kuis-ket { margin-top: -14px; font-size: 13.5px; color: var(--ink2); }
+.kuis-rating { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.kuis-rating span {
+  display: grid; justify-items: center; gap: 2px; padding: 10px 2px 9px; border-radius: 14px; border: 1px solid var(--line-strong);
+  background: var(--field-bg); text-align: center;
+}
+.kuis-rating b { font-family: var(--f-display); font-size: 20px; font-weight: 600; line-height: 1; }
+.kuis-rating small { font-size: 10.5px; line-height: 1.2; color: var(--ink2); }
+.kuis-rating input:checked + span { border-color: var(--accent); background: var(--accent); }
+.kuis-rating input:checked + span b, .kuis-rating input:checked + span small { color: var(--btn-ink); }
+.kuis-chip { display: flex; flex-wrap: wrap; gap: 8px; }
+.kuis-chip span {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong);
+  background: var(--field-bg); font-size: 14.5px; font-weight: 500;
+}
+.kuis-chip input:checked + span { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--ink); }
+
+.kuis-wa { margin-top: 24px; }
+.kuis-wa .hint { font-size: 13px; color: var(--ink2); }
+form[data-tahap="kuis"] .form-error { margin-top: 16px; }
+form[data-tahap="kuis"] > .btn { margin-top: 16px; height: 56px; font-size: 16.5px; }
+
+/* Hasil */
+.kuis-skor {
+  width: 144px; height: 144px; border-radius: 50%; display: grid; place-content: center; text-align: center;
+  border: 3px dashed var(--line-strong); color: var(--ink);
+}
+.kuis-skor b { font-family: var(--f-display); font-size: 40px; font-weight: 600; letter-spacing: -.03em; line-height: 1; }
+.kuis-skor span { font-size: 13px; color: var(--ink2); }
+.kuis-skor.lulus {
+  border: 3px solid var(--accent); color: var(--btn-ink);
+  background: url("/assets/img/logo-ikon.svg") center 14% / 25% no-repeat, var(--accent);
+  animation: kuis-cap .5s cubic-bezier(.3, 1.5, .5, 1) both;
+}
+.kuis-skor.lulus b { margin-top: 34px; }
+.kuis-skor.lulus span { color: var(--btn-ink); opacity: .8; }
+@keyframes kuis-cap { from { transform: scale(.6) rotate(-12deg); opacity: 0; } }
+.kuis-hasil { width: 100%; display: grid; gap: 8px; text-align: left; }
+.kuis-hasil li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 16px; background: var(--field-bg); border: 1px solid var(--line); }
+.kuis-hasil li > span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+.kuis-hasil li.ok > span { background: color-mix(in srgb, var(--ok) 22%, transparent); color: var(--ok); }
+.kuis-hasil li.no > span { background: color-mix(in srgb, #E5484D 18%, transparent); color: #E5484D; }
+.kuis-hasil p { font-size: 13.5px; color: var(--ink2); line-height: 1.35; }
+.kuis-hasil p b { color: var(--ink); font-weight: 600; margin-right: 4px; }
+.kuis-hasil em { font-style: normal; font-size: 12.5px; font-weight: 600; color: var(--ink2); }
+.kuis-aksi { width: 100%; display: grid; gap: 10px; margin-top: 4px; }
+@media (prefers-color-scheme: light) { .kuis-hasil li.ok > span { color: #1F7A33; } }
+@media (prefers-reduced-motion: reduce) { .kuis-skor.lulus, .kuis-spin { animation: none; } }

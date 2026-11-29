@@ -131,7 +131,7 @@
             <p>Setiap pesanan yang selesai dapat satu cap, berapa pun jumlah cup-nya. Semuanya tercatat lewat nomor WhatsApp yang kamu pakai saat pesan, jadi tidak perlu bawa kartu.</p>
             <ul class="rules">
               <li>Sudah lima cap? Saat pesan, pilih <b>Sudah pernah beli</b> lalu centang <b>Tukar kartu stamp</b>. Satu minuman Small, menu bebas, jadi gratis.</li>
-              <li>Voucher dan cap bonus dari Caffeine Challenge juga masuk ke nomormu.</li>
+              <li>Cap bonus dari Caffeine Challenge dan dari kuis QR di cup, juga voucher, ikut masuk ke nomormu.</li>
             </ul>
           </div>
           <div class="poin glass" data-poin>
@@ -161,7 +161,7 @@
           </div>
           <div class="qr glass" data-qr>
             <svg class="ik" aria-hidden="true"><use href="#i-qr"/></svg>
-            <p><b>Segera: QR Code di cup</b>Scan QR di kemasan untuk langsung membuka kartu stamp dan skor tantanganmu.</p>
+            <p><b>Ada QR di setiap cup</b>Scan QR di stiker cup-mu, lalu jawab 3 soal seputar kopi dan dunia IT. Benar semua, <b class="qr-bonus">+1 cap</b> masuk ke kartumu. QR-nya hanya ada di cup, tidak di web ini.</p>
           </div>
         </div>
       </section>
@@ -247,6 +247,16 @@
   <!-- Kabar singkat (muncul di atas, tidak tertutup lencana Netlify) -->
   <div class="kabar glass" role="status" aria-live="polite" data-kabar hidden></div>
 
+  <!-- Bar keranjang: muncul begitu ada minuman di pesanan -->
+  <button class="cartbar glass" type="button" data-cartbar data-open-order hidden aria-label="Buka pesanan">
+    <span class="cartbar-n" data-cartbar-n aria-hidden="true"></span>
+    <span class="cartbar-info">
+      <strong data-cartbar-total></strong>
+      <span data-cartbar-isi></span>
+    </span>
+    <span class="cartbar-go">Lanjut pesan</span>
+  </button>
+
   <!-- Lembar pesanan -->
   <dialog class="sheet" data-sheet aria-labelledby="sheet-title">
     <form name="pesanan" method="POST" data-netlify="true" netlify-honeypot="bot-field" class="sheet-form" data-order-form novalidate>
@@ -298,10 +308,12 @@
 
           <div class="field">
             <span id="bayar-label">Bayar</span>
-            <div class="seg" role="radiogroup" aria-labelledby="bayar-label">
-              <label><input type="radio" name="bayar" value="Transfer" checked><span>Transfer</span></label>
+            <div class="seg seg-3" role="radiogroup" aria-labelledby="bayar-label">
+              <label data-bayar-qris><input type="radio" name="bayar" value="QRIS" checked><span>QRIS</span></label>
+              <label><input type="radio" name="bayar" value="Transfer"><span>Transfer</span></label>
               <label><input type="radio" name="bayar" value="Tunai"><span>Tunai</span></label>
             </div>
+            <div class="qris-box" data-qris-form hidden></div>
           </div>
 
           <div class="field">
@@ -367,6 +379,7 @@
     <div class="sent" data-sent hidden>
       <h2 tabindex="-1">Tinggal satu langkah.</h2>
       <p data-sent-text>Pesananmu sudah tercatat di tim kami<span data-sent-kode></span> dan sudah kami tulis di WhatsApp. Tekan <strong>kirim</strong> di sana, lalu kami balas untuk konfirmasi dan info pembayaran.</p>
+      <div class="qris-box" data-qris-sent hidden></div>
       <p class="sent-help">WhatsApp belum terbuka, atau tadi belum sempat kirim? Tekan tombol di bawah.</p>
       <div class="sent-actions">
         <a class="btn btn-solid" data-wa-again href="#" target="_blank" rel="noopener">Buka WhatsApp</a>
@@ -408,7 +421,7 @@
         <label class="field" data-ch-lokasi><span>Lokasi antar</span><input name="lokasi" maxlength="120" placeholder="Contoh: Gedung C kampus 1 UMP, atau nama kos"></label>
         <label class="field"><span>Jam serah terima</span><select name="jam" data-ch-jam></select></label>
         <div class="field" data-ch-bayar-field>
-          <span id="ch-bayar-label">Transfer ke</span>
+          <span id="ch-bayar-label">Bayar lewat</span>
           <div class="ch-pay" role="radiogroup" aria-labelledby="ch-bayar-label" data-ch-bayar></div>
         </div>
         <label class="field"><span>Catatan <em>(opsional)</em></span><input name="catatan" maxlength="200" placeholder="Contoh: es sedikit"></label>
@@ -416,13 +429,14 @@
       </div>
       <div class="sheet-foot">
         <button type="submit" class="btn btn-solid btn-wide" data-ch-submit>Lanjut ke pembayaran</button>
-        <p class="foot-note">Kesempatan main 1 kali, terbuka setelah admin mengonfirmasi transfermu.</p>
+        <p class="foot-note">Kesempatan main 1 kali, terbuka setelah admin mengonfirmasi pembayaranmu.</p>
       </div>
     </form>
 
     <!-- 2. Transfer -->
     <div class="ch-pane" data-ch-step="bayar" hidden>
       <div class="sheet-body">
+        <div data-ch-transfer>
         <p class="ch-label">Transfer tepat</p>
         <p class="ch-amount"><span data-ch-amount></span><button type="button" class="ch-copy" data-copy-amount>Salin</button></p>
         <div class="ch-dest glass">
@@ -430,8 +444,10 @@
           <p class="ch-dest-nomor"><span data-ch-nomor></span><button type="button" class="ch-copy" data-copy-nomor>Salin</button></p>
           <p class="ch-dest-nama">a.n. <span data-ch-atasnama></span></p>
         </div>
-        <p class="ch-code">Kode pesanan <b data-ch-kode></b>. Kalau bisa, tulis kode ini di catatan transfer.</p>
-        <p class="hint">Pesanan batal sendiri kalau tidak ada konfirmasi transfer dalam 1 jam.</p>
+        </div>
+        <div class="qris-box" data-qris-ch hidden></div>
+        <p class="ch-code">Kode pesanan <b data-ch-kode></b>.<span data-ch-kode-tip> Kalau bisa, tulis kode ini di catatan transfer.</span></p>
+        <p class="hint">Pesanan batal sendiri kalau tidak ada konfirmasi pembayaran dalam 1 jam.</p>
         <p class="form-error" data-ch-error2 role="alert" hidden></p>
       </div>
       <div class="sheet-foot">
@@ -445,7 +461,7 @@
       <div class="sheet-body ch-center">
         <span class="ch-spin" aria-hidden="true"></span>
         <h3>Menunggu konfirmasi admin</h3>
-        <p>Admin sedang mengecek transfer <b data-ch-amount2></b> untuk pesanan <b data-ch-kode2></b>. Halaman ini lanjut sendiri begitu dikonfirmasi. Sambil menunggu, coba mode latihan dulu.</p>
+        <p>Admin sedang mengecek pembayaran <b data-ch-amount2></b> untuk pesanan <b data-ch-kode2></b>. Halaman ini lanjut sendiri begitu dikonfirmasi. Sambil menunggu, coba mode latihan dulu.</p>
         <p class="ch-late" data-ch-late hidden>Sudah beberapa menit dan belum dikonfirmasi? Kabari admin lewat WhatsApp.</p>
       </div>
       <div class="sheet-foot">
@@ -508,6 +524,8 @@
 
   <script src="/assets/js/config.js"></script>
   <script src="/assets/js/tur.js"></script>
+  <script src="/assets/js/qr.js"></script>
+  <script src="/assets/js/cc-qr.js"></script>
   <script src="/assets/js/app.js"></script>
 </body>
 </html>

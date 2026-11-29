@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stiker cup · Master Code Caffeine</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <style>
+    @font-face { font-family: "Inter Tight"; src: url("/assets/fonts/inter-tight.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+    @font-face { font-family: "Inter"; src: url("/assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+    @font-face { font-family: "Press Start 2P"; src: url("/assets/fonts/press-start-2p.woff2") format("woff2"); font-display: block; }
+
+    :root {
+      --esp: #1E130C; --krem: #F6EEE3; --kar: #C8874A; --kar-muda: #DDA56C; --coklat: #6E5241; --redup: #9B8170;
+      --ui-bg: #F4EDE4; --ui-ink: #20140D; --ui-ink2: #6B5849; --ui-line: rgba(40, 24, 14, .14);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--ui-bg); color: var(--ui-ink); font: 15px/1.5 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+
+    /* ---------- layar pengaturan (tidak ikut tercetak) ---------- */
+    .ui { max-width: 980px; margin: 0 auto; padding: 20px 16px 40px; }
+    .ui h1 { font: 700 26px/1.2 "Inter Tight", Inter, sans-serif; letter-spacing: -.03em; }
+    .ui > p { color: var(--ui-ink2); margin-top: 6px; max-width: 70ch; }
+    .ui a { color: inherit; }
+    .panel { margin-top: 18px; padding: 16px; border-radius: 18px; background: #fffaf3; border: 1px solid var(--ui-line); }
+    .panel h2 { font: 650 17px/1.3 "Inter Tight", Inter, sans-serif; }
+    .panel p.ket { color: var(--ui-ink2); font-size: 13.5px; margin-top: 4px; }
+    .baris { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-top: 12px; }
+    label.f { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ui-ink2); }
+    label.f input, label.f select { height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--ui-line); background: #fff; font: 500 15px Inter, sans-serif; color: var(--ui-ink); }
+    label.f input[type=number] { width: 84px; }
+    .btn { height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--esp); color: var(--krem); font: 600 15px Inter, sans-serif; cursor: pointer; }
+    .btn.ghost { background: transparent; color: var(--ui-ink); border: 1px solid var(--ui-line); }
+    .daftar { margin-top: 12px; display: grid; gap: 8px; }
+    .ord { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--ui-line); background: #fff; }
+    .ord input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--esp); }
+    .ord .nm { display: grid; gap: 3px; min-width: 0; }
+    .ord .nm input { height: 36px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--ui-line); font: 600 15px Inter, sans-serif; width: 100%; max-width: 260px; }
+    .ord small { color: var(--ui-ink2); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ord .cup { font: 600 13px Inter, sans-serif; color: var(--ui-ink2); white-space: nowrap; }
+    .ringkas { margin-top: 12px; font-weight: 600; }
+    .pesan { margin-top: 12px; padding: 12px; border-radius: 12px; background: #fff1e0; color: #7a4a14; font-size: 14px; }
+    .pesan[hidden] { display: none; }
+    .tips { margin-top: 10px; padding-left: 18px; color: var(--ui-ink2); font-size: 13.5px; }
+    .kalibrasi { display: flex; align-items: center; gap: 8px; font: 500 3mm Inter, sans-serif; color: #777; margin-bottom: 4mm; }
+    .kalibrasi i { display: block; width: 50mm; height: 0; border-top: .3mm solid #333; position: relative; }
+    .kalibrasi i::before, .kalibrasi i::after { content: ""; position: absolute; top: -1.2mm; width: 0; height: 2.4mm; border-left: .3mm solid #333; }
+    .kalibrasi i::before { left: 0; } .kalibrasi i::after { right: 0; }
+
+    /* ---------- lembar cetak ---------- */
+    .lembar { margin: 18px auto 0; width: 210mm; min-height: 297mm; padding: 8mm; background: #fff; box-shadow: 0 10px 40px rgba(60, 30, 10, .18); }
+    .grid-stk { display: flex; flex-wrap: wrap; gap: 3mm; align-content: flex-start; }
+
+    /* ================= STIKER CUP ================= */
+    .stk {
+      --w: 48mm; --h: 66mm; --band: 15mm; --qr: 25mm; --nama: 4.4mm; --pad: 2.8mm;
+      width: var(--w); height: var(--h); position: relative; overflow: hidden; flex: none;
+      border-radius: 3.4mm; background: #fff; border: .25mm solid #D8C9B8;
+      display: flex; flex-direction: column; break-inside: avoid; page-break-inside: avoid;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact; color: var(--esp);
+      font-family: Inter, system-ui, sans-serif;
+    }
+    .stk-L { --w: 52mm; --h: 76mm; --band: 16.5mm; --qr: 29mm; --nama: 4.8mm; --pad: 3mm; }
+
+    .stk-top {
+      height: var(--band); flex: none; background: var(--esp); color: var(--krem);
+      padding: 2.2mm var(--pad) 0; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 2mm; align-content: start;
+    }
+    .stk-logo { width: 8.4mm; height: auto; grid-row: span 2; align-self: center; }
+    .stk-L .stk-logo { width: 9.2mm; }
+    .stk-merek { font: 700 3.9mm/1 "Inter Tight", Inter, sans-serif; letter-spacing: -.03em; align-self: end; padding-top: .4mm; white-space: nowrap; }
+    .stk-L .stk-merek { font-size: 4.2mm; }
+    .stk-sub { font: 500 1.75mm/1.2 Inter, sans-serif; color: var(--kar-muda); align-self: start; margin-top: .7mm; white-space: nowrap; }
+    .stk-kode { grid-column: 1 / -1; margin-top: 1.5mm; font: 1.45mm/1 "Press Start 2P", monospace; color: var(--kar-muda); letter-spacing: 0; white-space: nowrap; overflow: hidden; }
+    .stk-L .stk-kode { font-size: 1.6mm; margin-top: 1.8mm; }
+
+    .stk-isi { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6mm; padding: 0 var(--pad); }
+    /* QR disorot: bingkai karamel tebal + lingkaran cahaya + label "Scan untuk kuis" */
+    .stk-qrw { position: relative; padding: 1.2mm; border-radius: 3mm; background: #fff; border: .9mm solid var(--kar); box-shadow: 0 0 0 1.1mm rgba(200, 135, 74, .22); margin-top: 1.6mm; }
+    .stk-qr { display: block; width: var(--qr); height: var(--qr); }
+    .stk-qr svg { display: block; width: 100%; height: 100%; }
+    .stk-tab {
+      position: absolute; left: 50%; top: 0; transform: translate(-50%, -62%);
+      padding: .55mm 2mm .6mm; border-radius: 999px; background: var(--kar); color: #fff;
+      font: 700 1.8mm/1.1 Inter, sans-serif; white-space: nowrap; letter-spacing: .01em;
+    }
+    .stk-cta { font: 600 2.05mm/1.25 Inter, sans-serif; text-align: center; color: var(--coklat); }
+    .stk-cta b { color: var(--kar); font-weight: 800; }
+    .stk-L .stk-cta { font-size: 2.25mm; }
+
+    .stk-nama { flex: none; margin: 0 var(--pad) var(--pad); padding: 1.3mm 2.2mm 1.5mm; border-radius: 2.2mm; background: var(--krem); }
+    .stk-nama-atas { display: flex; justify-content: space-between; align-items: baseline; gap: 1mm; font: 500 1.65mm/1.2 Inter, sans-serif; color: var(--coklat); }
+    .stk-nama-atas small { font: 600 1.45mm/1 Inter, sans-serif; color: var(--redup); letter-spacing: .02em; }
+    .stk-nama-atas i { font-style: normal; font-weight: 700; color: var(--kar); margin-right: .5mm; }
+    .stk-nama b { display: block; margin-top: .5mm; height: calc(var(--nama) * 1.15); font: 700 var(--nama)/1.15 "Inter Tight", Inter, sans-serif; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; color: var(--esp); }
+    .stk-nama b.kosong { border-bottom: .3mm dashed #BDA894; }
+
+    /* Small (12 oz, cup oval): mendatar & pendek supaya tidak kusut di dinding cup yang melengkung */
+    .stk-S { --w: 58mm; --h: 40mm; --band: 9mm; --qr: 20.5mm; --nama: 3.7mm; --pad: 2.4mm;
+      display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: var(--band) minmax(0, 1fr); }
+    .stk-S .stk-top { grid-column: 1 / -1; height: var(--band); padding: 0 var(--pad); display: flex; align-items: center; gap: 1.6mm; }
+    .stk-S .stk-logo { width: 5.8mm; }
+    .stk-S .stk-merek { font-size: 3.3mm; padding: 0; align-self: center; }
+    .stk-S .stk-sub { margin: 0 0 0 auto; font-size: 1.6mm; align-self: center; }
+    .stk-S .stk-kode { display: none; }
+    .stk-S .stk-isi { padding: 0 0 0 var(--pad); justify-content: center; }
+    .stk-S .stk-qrw { padding: 1mm; border-width: .8mm; margin-top: 1.4mm; }
+    .stk-S .stk-tab { font-size: 1.6mm; padding: .45mm 1.6mm .5mm; }
+    .stk-S .stk-kanan { display: flex; flex-direction: column; justify-content: center; gap: 1.8mm; padding: 1.6mm var(--pad) 0 2.2mm; min-width: 0; }
+    .stk-S .stk-cta { text-align: left; font-size: 2mm; }
+    .stk-S .stk-nama { margin: 0; }
+
+    @page { size: A4; margin: 8mm; }
+    @media print {
+      body { background: #fff; }
+      .ui { display: none; }
+      .lembar-wrap { overflow: visible; padding: 0; }
+      .lembar { margin: 0; width: auto; min-height: 0; padding: 0; box-shadow: none; }
+    }
+    @media screen { .lembar-wrap { overflow-x: auto; padding: 0 16px 40px; } }
+  </style>
+</head>
+<body>
+  <div class="ui">
+    <p><a href="/master/">← Kembali ke master admin</a></p>
+    <h1 style="margin-top:10px">Stiker cup</h1>
+    <p>Satu stiker untuk setiap cup. Nama pembeli tercetak otomatis dari data pesanan, dan QR-nya membuka kuis khusus pesanan itu (1 jawaban per cup). Ukuran stiker mengikuti ukuran cup di pesanan.</p>
+
+    <p class="pesan" data-pesan hidden></p>
+
+    <section class="panel">
+      <h2>1. Pilih pesanan</h2>
+      <div class="baris">
+        <label class="f">Hari jual<select data-hari></select></label>
+        <button class="btn ghost" type="button" data-semua>Pilih semua</button>
+        <button class="btn ghost" type="button" data-kosongkan>Kosongkan pilihan</button>
+      </div>
+      <div class="daftar" data-daftar></div>
+    </section>
+
+    <section class="panel">
+      <h2>2. Stiker tanpa nama (pembeli langsung / cadangan)</h2>
+      <p class="ket">Bar nama dikosongkan untuk ditulis tangan. QR-nya kuis umum: satu nomor WhatsApp hanya bisa menjawab sekali.</p>
+      <div class="baris">
+        <label class="f">Small (12 oz)<input type="number" min="0" max="60" value="0" data-kosong="S"></label>
+        <label class="f">Medium (14 oz)<input type="number" min="0" max="60" value="0" data-kosong="M"></label>
+        <label class="f">Large (16 oz)<input type="number" min="0" max="60" value="0" data-kosong="L"></label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>3. Cetak</h2>
+      <p class="ringkas" data-ringkas></p>
+      <ol class="tips">
+        <li>Kertas A4, skala <b>100% / Actual size</b> (jangan "Fit to page"). Cek garis kalibrasi di lembar: harus tepat 5 cm.</li>
+        <li>Ukuran: Small 58 × 40 mm (mendatar, untuk cup 12 oz yang melengkung), Medium 48 × 66 mm, Large 52 × 76 mm.</li>
+        <li>Tempel di bagian cup yang paling lurus, sebelum cup diisi es supaya tidak basah. Hindari menutup QR dengan jari atau label lain.</li>
+      </ol>
+      <div class="baris">
+        <button class="btn" type="button" data-cetak>Cetak stiker</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="lembar-wrap">
+  <div class="lembar" data-lembar>
+    <div class="kalibrasi"><i></i><span>Garis ini harus 5 cm saat dicetak</span></div>
+    <div class="grid-stk" data-stiker></div>
+  </div>
+  </div>
+
+  <script src="/assets/js/qr.js"></script>
+  <script src="/assets/js/cc-qr.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const UK = { S: { nama: 'Small', oz: 12 }, M: { nama: 'Medium', oz: 14 }, L: { nama: 'Large', oz: 16 } };
+    const qrCache = {};
+    const qrSvg = url => qrCache[url] || (qrCache[url] = CCQR.svg(url, { ecc: 'Q', tepi: 2, warna: '#1E130C', latar: '#FFFFFF', label: 'QR kuis Code Caffeine' }));
+
+    // Nama tercetak: huruf depan kapital, maksimal 2 kata dan 14 huruf
+    function namaCetak(n) {
+      const kata = String(n || '').trim().replace(/\s+/g, ' ').split(' ').filter(Boolean)
+        .map(w => w[0].toUpperCase() + w.slice(1).toLowerCase());
+      let out = kata.slice(0, 2).join(' ');
+      if (out.length > 14) out = kata[0] || '';
+      return out.slice(0, 16);
+    }
+
+    function stiker({ size, nama, url, kode }) {
+      const kosong = !nama;
+      const qr = `<div class="stk-qrw"><span class="stk-tab">${size === 'S' ? 'Scan kuis' : 'Scan untuk kuis'}</span><div class="stk-qr">${qrSvg(url)}</div></div>`;
+      const cta = size === 'S' ? 'Jawab 3 soal,<br>benar semua <b>+1 cap</b>' : 'Jawab 3 soal, benar semua <b>+1 cap</b>';
+      const namaBar = `<div class="stk-nama"><div class="stk-nama-atas"><span><i>//</i>diracik untuk</span>${kode ? `<small>${esc(kode)}</small>` : ''}</div><b class="${kosong ? 'kosong' : ''}">${esc(nama || '')}</b></div>`;
+      const top = `<div class="stk-top"><img class="stk-logo" src="/assets/img/logo-ikon.svg" alt=""><span class="stk-merek">Code Caffeine</span><span class="stk-sub">${UK[size].oz} oz</span><span class="stk-kode">while(ngantuk) kopi++;</span></div>`;
+      if (size === 'S') return `<div class="stk stk-S">${top}<div class="stk-isi">${qr}</div><div class="stk-kanan"><p class="stk-cta">${cta}</p>${namaBar}</div></div>`;
+      return `<div class="stk stk-${size}">${top}<div class="stk-isi">${qr}<p class="stk-cta">${cta}</p></div>${namaBar}</div>`;
+    }
+
+    // Nama panjang dikecilkan sampai muat di bar nama
+    function pasNama() {
+      $$('.stk-nama b').forEach(b => {
+        b.style.fontSize = '';
+        let fs = parseFloat(getComputedStyle(b).fontSize);
+        while (b.scrollWidth > b.clientWidth + 0.5 && fs > 7) { fs -= 0.5; b.style.fontSize = fs + 'px'; }
+      });
+    }
+
+    /* ---------- mode contoh (pratinjau desain tanpa data) ---------- */
+    const contoh = new URLSearchParams(location.search).get('contoh');
+    if (contoh !== null) {
+      document.querySelector('.ui').hidden = true;
+      const url = contoh || 'https://codecaffeine-ump.netlify.app/k/CONTOH';
+      $('[data-stiker]').innerHTML = [
+        stiker({ size: 'S', nama: 'Nadia', url, kode: 'WKP3RT' }), stiker({ size: 'M', nama: 'Rizky Pratama', url, kode: 'W8HD2Q' }),
+        stiker({ size: 'L', nama: 'Salsabila', url, kode: 'CCX7M2A' }), stiker({ size: 'S', nama: '', url }),
+        stiker({ size: 'M', nama: '', url }), stiker({ size: 'L', nama: '', url })
+      ].join('');
+      document.fonts.ready.then(pasNama);
+      return;
+    }
+
+    /* ---------- data dari server ---------- */
+    let key = '';
+    try { key = new URLSearchParams(location.hash.slice(1)).get('k') || localStorage.getItem('cc-master-key') || ''; } catch (e) { /* abaikan */ }
+    let daftar = [], umum = '';
+    const pilihan = new Map();     // kode -> { on, nama }
+
+    function pesan(t) { const p = $('[data-pesan]'); p.textContent = t; p.hidden = !t; }
+
+    async function muat() {
+      if (!key) { pesan('Buka halaman ini dari master admin (masuk dulu dengan link master).'); return; }
+      try {
+        const r = await fetch('/api/master/stiker', { headers: { 'x-master-key': key }, cache: 'no-store' });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || 'Gagal memuat data.');
+        daftar = d.daftar; umum = d.umum;
+      } catch (e) { pesan(e.message); return; }
+      const hari = [];
+      for (const p of daftar) { const k = String(p.untuk_ms || p.untuk || '-'); if (!hari.some(h => h.k === k)) hari.push({ k, label: p.untuk || 'Tanpa tanggal' }); }
+      $('[data-hari]').innerHTML = hari.map(h => `<option value="${esc(h.k)}">${esc(h.label)}</option>`).join('') || '<option value="">Belum ada pesanan</option>';
+      daftar.forEach(p => pilihan.set(p.kode, { on: true, nama: namaCetak(p.nama) }));
+      render();
+    }
+
+    const hariIni = () => $('[data-hari]').value;
+    const diHari = () => daftar.filter(p => String(p.untuk_ms || p.untuk || '-') === hariIni());
+
+    function render() {
+      const list = diHari();
+      $('[data-daftar]').innerHTML = list.length ? list.map(p => {
+        const c = p.cup, s = pilihan.get(p.kode);
+        const cupTeks = ['S', 'M', 'L'].filter(u => c[u]).map(u => `${c[u]} ${UK[u].nama}`).join(', ') || 'ukuran tidak tercatat';
+        return `<div class="ord"><input type="checkbox" data-on="${esc(p.kode)}"${s.on ? ' checked' : ''} aria-label="Cetak stiker ${esc(p.nama)}">
+          <div class="nm"><input value="${esc(s.nama)}" maxlength="16" data-nama="${esc(p.kode)}" aria-label="Nama yang dicetak untuk ${esc(p.nama)}"><small>${esc(p.kode)} · ${esc(p.nama)} · ${esc(p.isi || '')}</small></div>
+          <span class="cup">${esc(cupTeks)}</span></div>`;
+      }).join('') : '<p class="ket">Belum ada pesanan untuk hari ini.</p>';
+      gambar();
+    }
+
+    function gambar() {
+      const out = [], n = { S: 0, M: 0, L: 0 };
+      for (const p of diHari()) {
+        const s = pilihan.get(p.kode); if (!s.on) continue;
+        for (const u of ['S', 'M', 'L']) for (let i = 0; i < (p.cup[u] || 0); i++) { out.push(stiker({ size: u, nama: s.nama, url: p.url, kode: p.kode })); n[u]++; }
+      }
+      for (const u of ['S', 'M', 'L']) {
+        const k = Math.max(0, Math.min(60, Number($(`[data-kosong="${u}"]`).value) || 0));
+        for (let i = 0; i < k; i++) { out.push(stiker({ size: u, nama: '', url: umum })); n[u]++; }
+      }
+      $('[data-stiker]').innerHTML = out.join('');
+      $('[data-ringkas]').textContent = `${n.S + n.M + n.L} stiker: ${n.S} Small, ${n.M} Medium, ${n.L} Large.`;
+      document.fonts.ready.then(pasNama);
+    }
+
+    $('[data-hari]').addEventListener('change', render);
+    $('[data-daftar]').addEventListener('change', e => { const k = e.target.dataset.on; if (k) { pilihan.get(k).on = e.target.checked; gambar(); } });
+    $('[data-daftar]').addEventListener('input', e => { const k = e.target.dataset.nama; if (k) { pilihan.get(k).nama = e.target.value.trim(); gambar(); } });
+    $$('[data-kosong]').forEach(i => i.addEventListener('input', gambar));
+    $('[data-semua]').addEventListener('click', () => { diHari().forEach(p => { pilihan.get(p.kode).on = true; }); render(); });
+    $('[data-kosongkan]').addEventListener('click', () => { diHari().forEach(p => { pilihan.get(p.kode).on = false; }); render(); });
+    $('[data-cetak]').addEventListener('click', () => document.fonts.ready.then(() => { pasNama(); window.print(); }));
+    muat();
+  })();
+  </script>
+</body>
+</html>

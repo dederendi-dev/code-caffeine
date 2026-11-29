@@ -33,7 +33,7 @@ export default async (req) => {
 
   if (aksi === 'pesan') {
     const C = await getConfig();
-    if (!C.pembayaran || !C.pembayaran.length) return fail('Pembayaran tantangan belum dibuka.', 409);
+    if (!(C.pembayaran && C.pembayaran.length) && !(C.qris && C.qris.aktif)) return fail('Pembayaran tantangan belum dibuka.', 409);
     const ev = openEvent(nowWIB(), C);
     if (!ev) return fail('Pre-order sedang ditutup, jadi tantangan belum bisa dibeli.', 409);
     const m = menuJual(C).find(x => x.id === b.menu);
@@ -44,7 +44,9 @@ export default async (req) => {
     if (!nama) return fail('Tulis nama untuk pesanan ini.');
     if (!wa) return fail('Tulis nomor WhatsApp yang aktif, contoh 081234567890.');
     if (cara === 'Diantar' && !lokasi) return fail('Tulis lokasi antar, misalnya gedung di kampus UMP atau nama kos.');
-    const tujuan = C.pembayaran[Number(b.bayar_ke) || 0] || C.pembayaran[0];
+    const pakaiQris = b.bayar_ke === 'qris' && C.qris && C.qris.aktif && C.qris.payload;
+    const tujuan = pakaiQris ? { jenis: 'QRIS', nomor: C.qris.nmid, atasNama: C.qris.nama }
+      : C.pembayaran[Number(b.bayar_ke) || 0] || C.pembayaran[0];
     const now = new Date().toISOString();
     const p = {
       kode: '', token: tokenBaru(), dibuat: now, status: 'menunggu_bayar',
@@ -69,10 +71,11 @@ export default async (req) => {
   if (aksi === 'sudah-bayar') {
     if (p.status !== 'menunggu_bayar') return json(publik(p));
     const r = await update(st, KEY(p.kode), cur => cur.status !== 'menunggu_bayar' ? null
-      : { ...cur, status: 'cek_admin', sudah_bayar_at: t, riwayat: [...cur.riwayat, { t, ev: 'pembeli: sudah transfer' }] });
+      : { ...cur, status: 'cek_admin', sudah_bayar_at: t, riwayat: [...cur.riwayat, { t, ev: cur.bayar_ke && cur.bayar_ke.jenis === 'QRIS' ? 'pembeli: sudah bayar QRIS' : 'pembeli: sudah transfer' }] });
     if (r.error) return fail(r.error, r.code || 409);
     if (!r.unchanged) {
-      await kirimNotif({ title: `Cek transfer ${rupiah(p.harga)} · ${p.kode}`, body: `${p.nama} · ${p.menuNama} Medium · ke ${p.bayar_ke.jenis} ${p.bayar_ke.nomor}`, tag: p.kode });
+      const qr = p.bayar_ke.jenis === 'QRIS';
+      await kirimNotif({ title: `Cek ${qr ? 'pembayaran QRIS' : 'transfer'} ${rupiah(p.harga)} · ${p.kode}`, body: `${p.nama} · ${p.menuNama} Medium · ${qr ? 'QRIS (masuk ke DANA Bisnis)' : 'ke ' + p.bayar_ke.jenis + ' ' + p.bayar_ke.nomor}`, tag: p.kode });
     }
     return json(publik(r.data));
   }

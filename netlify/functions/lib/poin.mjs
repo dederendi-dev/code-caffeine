@@ -4,6 +4,7 @@
 // - Caffeine Challenge skor 1.800–2.999 = +1 cap tambahan.
 // - 5 cap = 1 cup Small gratis. Cap dipakai saat pesanan yang menukarnya dibuat (kecuali pesanan itu batal).
 // - Caffeine Challenge skor di bawah 1.800 = 1 voucher Rp1.000, dipakai di pesanan berikutnya.
+// - Kuis QR di cup benar semua = +1 cap (sekali per nomor per pesanan).
 import { store } from './store.mjs';
 import { normalWA } from './util.mjs';
 import { hadiahTeks } from './pesanan.mjs';
@@ -15,13 +16,20 @@ async function semua(st, prefix) {
   return (await Promise.all(blobs.map(b => st.get(b.key, { type: 'json' })))).filter(Boolean);
 }
 
-export async function pesananDariWA(wa) {
-  const [web, ch] = await Promise.all([semua(store('web'), 'web/'), semua(store('challenge'), 'pesanan/')]);
-  const cocok = p => !p.dihapus_at && normalWA(p.wa) === wa;
-  return { web: web.filter(cocok), challenge: ch.filter(cocok) };
+async function kuisDariWA(wa) {
+  const st = store('kuis');
+  const { blobs } = await st.list({ prefix: 'jawab/' });
+  const milik = blobs.filter(b => b.key.endsWith('/' + wa));
+  return (await Promise.all(milik.map(b => st.get(b.key, { type: 'json' })))).filter(Boolean);
 }
 
-export function hitung({ web, challenge }, kecualiKode) {
+export async function pesananDariWA(wa) {
+  const [web, ch, kuis] = await Promise.all([semua(store('web'), 'web/'), semua(store('challenge'), 'pesanan/'), kuisDariWA(wa)]);
+  const cocok = p => !p.dihapus_at && normalWA(p.wa) === wa;
+  return { web: web.filter(cocok), challenge: ch.filter(cocok), kuis: kuis.filter(k => !k.dihapus_at) };
+}
+
+export function hitung({ web, challenge, kuis = [] }, kecualiKode) {
   const aktif = p => (p.status || 'baru') !== 'batal' && p.kode !== kecualiKode;
   let capDapat = 0, capPakai = 0, capMenunggu = 0, vDapat = 0, vPakai = 0;
   for (const p of web.filter(aktif)) {
@@ -36,9 +44,11 @@ export function hitung({ web, challenge }, kecualiKode) {
     if (p.status === 'selesai' && p.tier === 'cap') capDapat++;
     if (p.status === 'selesai' && p.tier === 'voucher') vDapat++;
   }
+  const capKuis = kuis.filter(k => k.hadiah === 'cap').length;
+  capDapat += capKuis;
   const capSisa = Math.max(0, capDapat - capPakai);
   return {
-    cap: { dapat: capDapat, dipakai: capPakai, sisa: capSisa, gratis: Math.floor(capSisa / CAP_GRATIS), progres: capSisa % CAP_GRATIS, menunggu: capMenunggu },
+    cap: { dapat: capDapat, dipakai: capPakai, sisa: capSisa, gratis: Math.floor(capSisa / CAP_GRATIS), progres: capSisa % CAP_GRATIS, menunggu: capMenunggu, kuis: capKuis },
     voucher: { dapat: vDapat, dipakai: vPakai, sisa: Math.max(0, vDapat - vPakai) }
   };
 }
@@ -65,8 +75,8 @@ export function publikPelanggan(d) {
     .sort((a, b) => Date.parse(b.dibuat) - Date.parse(a.dibuat));
   const main = d.challenge.filter(p => p.status === 'selesai' && p.skor != null);
   return {
-    ada: semuaP.length > 0,
-    nama: semuaP.length ? samarkan(semuaP[0].nama) : '',
+    ada: semuaP.length > 0 || (d.kuis || []).length > 0,
+    nama: semuaP.length ? samarkan(semuaP[0].nama) : 'Pelanggan Code Caffeine',
     ...hitung(d),
     challenge: {
       main: main.length,

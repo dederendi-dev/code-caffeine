@@ -49,6 +49,14 @@ var CC_CONFIG = {
     { jenis: 'DANA', nomor: '0856-0450-4216', atasNama: 'Yusuf Yanuar Aji W' }
   ],
 
+  // QRIS statis dari DANA Bisnis. Web mengisi nominal otomatis (QRIS dinamis) sesuai total pesanan.
+  qris: {
+    aktif: true,
+    nama: 'Code Caffeine, Minuman',
+    nmid: 'ID1026650295219',
+    payload: '00020101021126570011ID.DANA.WWW011893600915303744299702090374429970303UMI51440014ID.CO.QRIS.WWW0215ID10266502952190303UMI5204581353033605802ID5922Code Caffeine, Minuman6008Banyumas61055318263045663'
+  },
+
   // Nomor WhatsApp admin yang dihubungi pembeli kalau pembayaran belum dikonfirmasi.
   // Kosong = pakai nomor pesanan di atas.
   whatsappAdmin: '',

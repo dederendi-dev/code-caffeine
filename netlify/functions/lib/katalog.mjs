@@ -3,6 +3,7 @@
 // (store 'pengaturan', kunci 'config') dan menimpa dasar. Tanpa perubahan, web memakai file dasar.
 import BASE from '../../../public/assets/js/config.js';
 import { store } from './store.mjs';
+import { qrisValid, qrisInfo } from './qris.mjs';
 
 const KEY = 'config';
 let cache = null, cacheAt = 0;
@@ -36,7 +37,7 @@ export async function hapusOverride() { await store('pengaturan').delete(KEY); c
 
 /* ---------------- validasi isian master admin ---------------- */
 const EDITABLE = ['whatsapp', 'whatsappAdmin', 'instagram', 'tiktok', 'statusManual', 'hariJual', 'preorder', 'serahTerima',
-  'slotSerahTerima', 'jadwalKhusus', 'pembayaran', 'areaAntar', 'lokasiAmbil', 'menu'];
+  'slotSerahTerima', 'jadwalKhusus', 'pembayaran', 'qris', 'areaAntar', 'lokasiAmbil', 'menu'];
 
 const JAM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const TGL = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -92,6 +93,12 @@ export function validasi(raw) {
     if (!x.jenis || !x.nomor) return salah('Tujuan pembayaran perlu jenis (misalnya DANA) dan nomornya.');
     c.pembayaran.push(x);
   }
+  // QRIS: kode diambil dari QR statis (teks panjang yang diawali 000201). Nama & NMID dibaca dari kodenya.
+  const q = raw.qris || {};
+  const payload = String(q.payload || '').replace(/[\r\n\t]/g, '').trim().slice(0, 512);
+  if (payload && !qrisValid(payload)) return salah('Kode QRIS tidak valid. Salin ulang teks lengkap dari QR statis (diawali 000201).');
+  c.qris = payload ? { aktif: q.aktif !== false, ...qrisInfo(payload), payload } : { aktif: false, nama: '', nmid: '', payload: '' };
+
   c.areaAntar = teks(raw.areaAntar, 80);
   c.lokasiAmbil = teks(raw.lokasiAmbil, 60) || 'Kembaran';
 

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kuis cup Code Caffeine</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0E0805" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F3ECE3" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preload" href="/assets/fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <link rel="stylesheet" href="/kuis/kuis.css">
+</head>
+<body class="kuis">
+  <main class="kuis-wrap">
+    <header class="kuis-top">
+      <img src="/assets/img/logo-ikon.svg" alt="" width="34" height="35">
+      <span>Code Caffeine</span>
+    </header>
+
+    <!-- Memuat -->
+    <section class="kuis-tahap kuis-tengah" data-tahap="muat">
+      <span class="kuis-spin" aria-hidden="true"></span>
+      <p>Membuka kuis dari QR cup-mu…</p>
+    </section>
+
+    <!-- QR tidak dikenali / pesanan tidak berlaku -->
+    <section class="kuis-tahap kuis-tengah" data-tahap="tolak" hidden>
+      <h1>QR-nya belum bisa dipakai</h1>
+      <p data-tolak-pesan>Halaman kuis hanya bisa dibuka dari QR di stiker cup Code Caffeine.</p>
+      <a class="btn btn-solid" href="/">Lihat menu Code Caffeine</a>
+    </section>
+
+    <!-- Jatah cup habis -->
+    <section class="kuis-tahap kuis-tengah" data-tahap="habis" hidden>
+      <h1 data-habis-judul>Kuis cup ini sudah dijawab</h1>
+      <p data-habis-pesan></p>
+      <a class="btn btn-solid" href="/#member">Lihat kartu stamp</a>
+    </section>
+
+    <!-- Kuis -->
+    <form class="kuis-tahap" data-tahap="kuis" novalidate hidden>
+      <div class="kuis-intro">
+        <h1 data-sapa>Hai!</h1>
+        <p>Jawab <b>3 soal</b> seputar kopi dan dunia IT. Kalau <b>benar semua</b>, <b>+1 cap</b> masuk ke kartu stamp&#8209;mu. Setelah itu, bantu kami dengan 2 pertanyaan singkat.</p>
+        <ol class="kuis-peta" aria-label="Isi halaman ini">
+          <li>3 soal kuis</li>
+          <li>2 pertanyaan untuk kami</li>
+          <li>Nomor WhatsApp</li>
+        </ol>
+      </div>
+
+      <ol class="kuis-soal" data-soal></ol>
+
+      <fieldset class="kuis-umpan glass">
+        <legend>Bantu Code Caffeine jadi lebih baik</legend>
+        <p class="kuis-ket">Tidak dinilai. Jawab sejujurnya ya.</p>
+
+        <div class="field" data-minuman-field hidden>
+          <span id="lbl-minuman">Minuman apa yang kamu beli?</span>
+          <div class="kuis-chip" role="radiogroup" aria-labelledby="lbl-minuman" data-minuman></div>
+        </div>
+
+        <div class="field">
+          <span id="lbl-rating">1. Seberapa enak minuman yang kamu terima?</span>
+          <div class="kuis-rating" role="radiogroup" aria-labelledby="lbl-rating" data-rating></div>
+        </div>
+
+        <div class="field">
+          <span id="lbl-tingkat">2. Apa yang paling perlu kami tingkatkan?</span>
+          <div class="kuis-chip" role="radiogroup" aria-labelledby="lbl-tingkat" data-tingkatkan></div>
+        </div>
+
+        <label class="field">
+          <span>Saran atau pesan untuk kami <em>(opsional)</em></span>
+          <textarea name="saran" rows="2" maxlength="300" placeholder="Contoh: es-nya kebanyakan, coba tambah menu baru"></textarea>
+        </label>
+      </fieldset>
+
+      <label class="field kuis-wa">
+        <span>Nomor WhatsApp</span>
+        <input name="wa" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0812 3456 7890" required>
+        <small class="hint">Bonus cap masuk ke kartu stamp nomor ini. Satu nomor hanya bisa menjawab sekali per pesanan.</small>
+      </label>
+
+      <p class="form-error" data-error role="alert" hidden></p>
+      <button class="btn btn-solid btn-wide" type="submit" data-kirim>Kirim jawaban</button>
+    </form>
+
+    <!-- Hasil -->
+    <section class="kuis-tahap kuis-tengah" data-tahap="hasil" hidden>
+      <div class="kuis-skor" data-skor-lingkar>
+        <b data-skor></b>
+        <span>benar</span>
+      </div>
+      <h1 data-hasil-judul></h1>
+      <p data-hasil-pesan></p>
+      <ul class="kuis-hasil" data-hasil-list></ul>
+      <div class="kuis-aksi">
+        <a class="btn btn-solid" href="/#member" data-ke-kartu>Lihat kartu stamp-ku</a>
+        <a class="btn btn-glass glass" href="/#menu">Pesan lagi</a>
+      </div>
+    </section>
+  </main>
+  <script src="/kuis/kuis.js"></script>
+</body>
+</html>

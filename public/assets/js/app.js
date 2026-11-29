@@ -240,7 +240,7 @@
         addToCart(d.id, size);
         const pesan = $('.nav [data-open-order]');
         pesan.classList.remove('denyut'); void pesan.offsetWidth; pesan.classList.add('denyut');
-        kabar(`<b>${esc(d.nama)} ${sizeOf(size).nama}</b> masuk pesanan. Tekan <b>Pesan</b> di kanan atas untuk lanjut.`);
+        kabar(`<b>${esc(d.nama)} ${sizeOf(size).nama}</b> masuk pesanan. Tekan <b>Lanjut pesan</b> di bawah layar kalau sudah.`);
         const btn = e.currentTarget;
         btn.classList.add('added');
         btn.textContent = 'Ditambahkan';
@@ -258,14 +258,106 @@
     clearTimeout(kabarT); kabarT = setTimeout(() => { k.hidden = true; }, lama || 2600);
   }
 
+  /* ================= QRIS: nominal terisi otomatis ================= */
+  // Kode QRIS statis dari config diubah jadi QRIS dinamis berisi nominal (tag 54) di HP pembeli.
+  // Cadangan: tombol "tanpa nominal" menampilkan QRIS statis, pembeli mengetik nominal sendiri.
+  const QRIS = (C.qris && C.qris.aktif && window.CCQR && CCQR.qrisValid(C.qris.payload)) ? C.qris : null;
+
+  function qrisRender(box, n, kode) {
+    if (!QRIS || !box) return;
+    box.hidden = false;
+    if (!(n > 0)) { box.innerHTML = '<p class="qris-nol">Total pesanan Rp0, jadi tidak ada yang perlu dibayar.</p>'; box.dataset.kunci = '0'; return; }
+    const statis = box.dataset.statis === '1';
+    const kunci = `${n}|${statis}|${kode || ''}`;
+    if (box.dataset.kunci === kunci) return;                 // tidak digambar ulang kalau tidak berubah
+    box.dataset.kunci = kunci;
+    const isi = statis ? QRIS.payload : CCQR.qrisDinamis(QRIS.payload, n);
+    const img = CCQR.canvas(isi, 640, { warna: '#1A100A', latar: '#FFFFFF', ecc: 'M' }).toDataURL('image/png');
+    box.innerHTML = `
+      <div class="qris-qr"><img src="${img}" width="200" height="200" alt="QRIS Code Caffeine ${statis ? 'tanpa nominal' : rupiah(n)}"></div>
+      <div class="qris-info">
+        <p class="qris-nom"><span>${statis ? 'Ketik nominal ini di aplikasimu' : 'Nominal sudah terisi'}</span><b>${rupiah(n)}</b></p>
+        <p class="qris-merchant">${esc(QRIS.nama)} &middot; NMID ${esc(QRIS.nmid)}</p>
+        <button type="button" class="btn btn-solid qris-simpan" data-qris-simpan>Simpan gambar QRIS</button>
+        <p class="qris-tip">Pesan dari HP ini? Simpan gambarnya, lalu di e&#8209;wallet atau m&#8209;banking pilih <b>scan dari galeri</b>.</p>
+        <button type="button" class="btn-link qris-ganti" data-qris-ganti>${statis ? 'Pakai QRIS dengan nominal otomatis' : 'QR tidak terbaca? Pakai QRIS tanpa nominal'}</button>
+      </div>`;
+    box._qris = { isi, n, kode, statis };
+  }
+
+  // Gambar yang disimpan: QR besar + nominal + kode pesanan, enak di-scan dari galeri
+  async function qrisGambar(q) {
+    try { await document.fonts.load('600 40px "Inter Tight"'); } catch (e) { /* abaikan */ }
+    const W = 1080, H = 1500, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    g.fillStyle = '#F6EEE3'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#1A100A'; g.fillRect(0, 0, W, 220);
+    g.textAlign = 'center';
+    g.fillStyle = '#F6EEE3'; g.font = '600 64px "Inter Tight", Inter, system-ui, sans-serif'; g.fillText('Code Caffeine', W / 2, 118);
+    g.fillStyle = '#DDA56C'; g.font = '500 34px Inter, system-ui, sans-serif'; g.fillText('Bayar dengan QRIS', W / 2, 172);
+    g.fillStyle = '#5B4334'; g.font = '500 36px Inter, system-ui, sans-serif';
+    g.fillText(q.statis ? 'Ketik nominal ini di aplikasimu' : 'Nominal sudah terisi', W / 2, 310);
+    g.fillStyle = '#1A100A'; g.font = '700 96px "Inter Tight", Inter, system-ui, sans-serif'; g.fillText(rupiah(q.n), W / 2, 410);
+    const qr = CCQR.canvas(q.isi, 780, { warna: '#1A100A', latar: '#FFFFFF' });
+    const x = (W - qr.width) / 2, y = 470;
+    g.fillStyle = '#FFFFFF'; g.beginPath(); if (g.roundRect) g.roundRect(x - 30, y - 30, qr.width + 60, qr.height + 60, 36); else g.rect(x - 30, y - 30, qr.width + 60, qr.height + 60); g.fill();
+    g.strokeStyle = '#DDA56C'; g.lineWidth = 8; g.stroke();
+    g.drawImage(qr, x, y);
+    let yy = y + qr.height + 100;
+    g.fillStyle = '#1A100A'; g.font = '600 38px Inter, system-ui, sans-serif'; g.fillText(QRIS.nama, W / 2, yy);
+    g.fillStyle = '#5B4334'; g.font = '500 32px Inter, system-ui, sans-serif'; g.fillText(`NMID ${QRIS.nmid}${q.kode ? '   ·   Kode pesanan ' + q.kode : ''}`, W / 2, yy + 52);
+    g.fillText('Buka e-wallet atau m-banking, pilih scan, lalu ambil dari galeri.', W / 2, H - 60);
+    return c;
+  }
+  async function qrisSimpan(q) {
+    const c = await qrisGambar(q);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    const nama = `QRIS-Code-Caffeine-${q.kode || q.n}.png`;
+    try {
+      const file = new File([blob], nama, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'QRIS Code Caffeine' }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = nama; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    kabar('Gambar QRIS tersimpan di folder unduhan.');
+  }
+  document.addEventListener('click', e => {
+    const box = e.target.closest('.qris-box');
+    if (!box || !box._qris) return;
+    if (e.target.closest('[data-qris-simpan]')) { e.preventDefault(); qrisSimpan(box._qris); }
+    if (e.target.closest('[data-qris-ganti]')) {
+      e.preventDefault();
+      box.dataset.statis = box.dataset.statis === '1' ? '0' : '1';
+      qrisRender(box, box._qris.n, box._qris.kode);
+    }
+  });
+
   /* ================= Lembar pesanan ================= */
   const sheet = $('[data-sheet]');
   const sent = $('[data-sent]');
   let lastFocus = null;
 
+  function renderCartbar() {
+    const n = cartCount(), bar = $('[data-cartbar]');
+    const ch = document.querySelector('[data-ch-sheet]');
+    const tampil = n > 0 && !sheet.open && !(ch && ch.open);
+    if (tampil && bar.hidden) { bar.classList.remove('muncul'); void bar.offsetWidth; bar.classList.add('muncul'); }
+    bar.hidden = !tampil;
+    document.documentElement.classList.toggle('ada-keranjang', tampil);
+    if (!n) return;
+    $('[data-cartbar-n]').textContent = n;
+    $('[data-cartbar-total]').textContent = rupiah(netTotal());
+    // ringkasan isi: "2 Dirty Latte, 1 Americano"
+    const per = {};
+    cart.forEach(i => { const nm = drinkOf(i.id).nama; per[nm] = (per[nm] || 0) + i.qty; });
+    $('[data-cartbar-isi]').textContent = `${n} minuman: ` + Object.entries(per).map(([nm, q]) => `${q} ${nm}`).join(', ');
+    bar.setAttribute('aria-label', `Buka pesanan: ${n} minuman, total ${rupiah(netTotal())}`);
+  }
   function renderCart() {
     const n = cartCount();
     $$('[data-cart-count]').forEach(el => { el.textContent = n; el.hidden = n === 0; });
+    renderCartbar();
 
     $$('[data-drink]').forEach(card => {
       const q = cart.filter(i => i.id === card.dataset.drink).reduce((a, i) => a + i.qty, 0);
@@ -288,6 +380,11 @@
     $('[data-cart-total-row]').hidden = n === 0;
     $('[data-cart-total]').textContent = rupiah(netTotal());
     $('[data-fields]').disabled = n === 0;
+
+    // QRIS di form: langsung tampil dengan nominal = total
+    const qBox = $('[data-qris-form]');
+    if (QRIS && form.elements.bayar.value === 'QRIS' && n > 0) qrisRender(qBox, netTotal());
+    else qBox.hidden = true;
 
     // Kartu stamp
     const stampOn = form.elements.pernah_beli.value === 'Sudah';
@@ -484,7 +581,17 @@
     });
     antrekan(kode, rekam);
     try { localStorage.setItem('cc-wa', v.wa); localStorage.setItem('cc-nama', v.nama); } catch (err) { /* abaikan */ }
+    $('[data-sent-text]').innerHTML = SENT_TEXT;
     $('[data-sent-kode]').textContent = ` dengan kode ${kode}`;
+    const totalBayar = netTotal();
+    const sBox = $('[data-qris-sent]');
+    sBox.dataset.statis = '0'; sBox.dataset.kunci = '';
+    if (QRIS && v.bayar === 'QRIS') {
+      qrisRender(sBox, totalBayar, kode);
+      $('[data-sent-text]').innerHTML = `Pesananmu sudah tercatat dengan kode <b>${kode}</b>. Bayar <b>${rupiah(totalBayar)}</b> lewat QRIS di bawah, lalu tekan <strong>kirim</strong> di WhatsApp dan sertakan bukti bayarnya.`;
+    } else {
+      sBox.hidden = true;
+    }
 
     // Keranjang dikosongkan supaya pesanan yang sama tidak terkirim dua kali
     cart = []; save();
@@ -564,7 +671,7 @@
     const ST = s => /Selesai/.test(s) ? 'ok' : /Batal/.test(s) ? 'off' : '';
     poinHasil.innerHTML = `
       <h3>Halo, ${esc(d.nama)}</h3>
-      <p class="sub">${d.cap.gratis ? `Kamu punya <b>${d.cap.gratis} cup Small gratis</b>. Tukar saat pesan berikutnya.` : `${5 - d.cap.progres} cap lagi menuju cup Small gratis.`}${d.cap.menunggu ? ` ${d.cap.menunggu} pesanan lagi menunggu selesai untuk dapat cap.` : ''}</p>
+      <p class="sub">${d.cap.gratis ? `Kamu punya <b>${d.cap.gratis} cup Small gratis</b>. Tukar saat pesan berikutnya.` : `${5 - d.cap.progres} cap lagi menuju cup Small gratis.`}${d.cap.menunggu ? ` ${d.cap.menunggu} pesanan lagi menunggu selesai untuk dapat cap.` : ''}${d.cap.kuis ? ` Termasuk ${d.cap.kuis} cap bonus dari kuis QR di cup.` : ''}</p>
       <div class="poin-angka">
         <div><b>${d.cap.sisa}</b><span>Cap terkumpul</span></div>
         <div><b>${d.voucher.sisa}</b><span>Voucher Rp1.000</span></div>
@@ -639,14 +746,25 @@
       terapkanSaldo(); renderCart();
     }, 400);
   }
+  const SENT_TEXT = $('[data-sent-text]').innerHTML;
+  function pilihBayarCadangan() {
+    $('[data-bayar-qris]').hidden = true;
+    $('[data-bayar-qris]').closest('.seg').classList.remove('seg-3');
+    const t = form.querySelector('input[name="bayar"][value="Transfer"]'); if (t) t.checked = true;
+  }
+  if (!QRIS) pilihBayarCadangan();
   function resetForm() {
-    form.reset(); pernahDipilih = false; pernahOtomatis = false; saldoWA = ''; saldoData = null;
+    $('[data-qris-sent]').hidden = true;
+    $('[data-sent-text]').innerHTML = SENT_TEXT;
+    form.reset();
+    if (!QRIS) pilihBayarCadangan(); pernahDipilih = false; pernahOtomatis = false; saldoWA = ''; saldoData = null;
     form.elements.tukar_stamp.disabled = false; form.elements.pakai_voucher.disabled = false;
     terapkanSaldo(); syncLokasi(); renderCart();
   }
   form.addEventListener('input', e => { if (e.target.name === 'wa') cekSaldo(); });
   form.addEventListener('change', e => {
     if (e.target.name === 'pernah_beli') { pernahDipilih = true; pernahOtomatis = false; cekSaldo(); }
+    if (e.target.name === 'bayar') renderCart();
   });
 
   /* ================= Paket Caffeine Challenge (game di halaman + transfer, dikonfirmasi admin) ================= */
@@ -678,14 +796,14 @@
     const belum = tData.status === 'cek_admin' || tData.status === 'menunggu_bayar';
     return [
       `Halo admin Code Caffeine, saya ${tData.nama}.`,
-      belum ? `Saya sudah transfer ${tData.hargaTeks} ke ${tData.bayar_ke.jenis} ${tData.bayar_ke.nomor} untuk paket Caffeine Challenge, tapi belum dikonfirmasi.`
+      belum ? (tData.bayar_ke.jenis === 'QRIS' ? `Saya sudah bayar ${tData.hargaTeks} lewat QRIS untuk paket Caffeine Challenge, tapi belum dikonfirmasi.` : `Saya sudah transfer ${tData.hargaTeks} ke ${tData.bayar_ke.jenis} ${tData.bayar_ke.nomor} untuk paket Caffeine Challenge, tapi belum dikonfirmasi.`)
             : 'Saya mau tanya soal pesanan paket Caffeine Challenge saya.',
       `Kode pesanan: ${tData.kode}`,
       `Minuman: ${tData.menuNama} Medium`
     ].join('\n');
   }
 
-  const TITLES = { form: 'Paket Challenge', bayar: 'Transfer ke admin', tunggu: 'Menunggu konfirmasi', lunas: 'Siap main', hasil: 'Struk Challenge', info: 'Caffeine Challenge' };
+  const TITLES = { form: 'Paket Challenge', bayar: 'Pembayaran', tunggu: 'Menunggu konfirmasi', lunas: 'Siap main', hasil: 'Struk Challenge', info: 'Caffeine Challenge' };
   function step(name) {
     $$('[data-ch-step]', chSheet).forEach(p => { p.hidden = p.dataset.chStep !== name; });
     $('[data-ch-title]').textContent = TITLES[name] || 'Caffeine Challenge';
@@ -698,9 +816,9 @@
     $('[data-ch-info-btn]').textContent = btn || 'Oke';
     step('info');
   }
-  function openCh() { if (!chSheet.open) { document.documentElement.classList.add('lock'); chSheet.showModal(); } }
+  function openCh() { if (!chSheet.open) { document.documentElement.classList.add('lock'); chSheet.showModal(); renderCartbar(); } }
   function closeCh() { if (chSheet.open) chSheet.close(); }
-  chSheet.addEventListener('close', () => document.documentElement.classList.remove('lock'));
+  chSheet.addEventListener('close', () => { document.documentElement.classList.remove('lock'); renderCartbar(); });
   chSheet.addEventListener('click', e => { if (e.target === chSheet) closeCh(); });
   $$('[data-ch-close]', chSheet).forEach(b => b.addEventListener('click', closeCh));
 
@@ -716,9 +834,14 @@
     const rentang = `${jamMs(ev.mulai)}–${jamMs(ev.selesai)}`;
     $('[data-ch-jam]').innerHTML = ev.slot.map(x => `<option>${x}</option>`).join('') + `<option>Kapan saja, ${rentang}</option>`;
     const an = b => (b.atasNama ? `a.n. ${b.atasNama}` : b.nomor);
-    $('[data-ch-bayar]').innerHTML = C.pembayaran.length === 1
-      ? `<p class="ch-pay-one"><b>${C.pembayaran[0].jenis}</b> ${an(C.pembayaran[0])}</p><input type="hidden" name="bayar_ke" value="0">`
-      : C.pembayaran.map((b, i) => `<label class="ch-opt"><input type="radio" name="bayar_ke" value="${i}"${i === 0 ? ' checked' : ''}><span><b>${b.jenis}</b><em>${an(b)}</em></span></label>`).join('');
+    const opsi = [
+      ...(QRIS ? [{ v: 'qris', jenis: 'QRIS', ket: 'Semua e-wallet & m-banking, nominal terisi otomatis' }] : []),
+      ...(C.pembayaran || []).map((b, i) => ({ v: String(i), jenis: `Transfer ${b.jenis}`, ket: `${b.nomor}, ${an(b)}` }))
+    ];
+    const pilihLama = f.bayar_ke ? f.bayar_ke.value : '';
+    $('[data-ch-bayar]').innerHTML = opsi.length === 1
+      ? `<p class="ch-pay-one"><b>${esc(opsi[0].jenis)}</b> ${esc(opsi[0].ket)}</p><input type="hidden" name="bayar_ke" value="${opsi[0].v}">`
+      : opsi.map((o, i) => `<label class="ch-opt"><input type="radio" name="bayar_ke" value="${o.v}"${(opsi.some(x => x.v === pilihLama) ? pilihLama === o.v : i === 0) ? ' checked' : ''}><span><b>${esc(o.jenis)}</b><em>${esc(o.ket)}</em></span></label>`).join('');
     // ambil nama & WA dari form pesanan biasa, atau dari pesanan sebelumnya di HP ini
     const of = form.elements, simpanan = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
     if (!f.nama.value) f.nama.value = of.nama.value || simpanan('cc-nama');
@@ -729,8 +852,15 @@
   function syncChLokasi() { $('[data-ch-lokasi]').hidden = chForm.elements.cara_terima.value !== 'Diantar'; }
   chForm.addEventListener('change', e => { if (e.target.name === 'cara_terima') syncChLokasi(); });
 
+  const chQris = d => !!(d && d.bayar_ke && d.bayar_ke.jenis === 'QRIS');
   function fillBayar() {
     const d = tData;
+    const qr = chQris(d) && !!QRIS;
+    $('[data-ch-transfer]').hidden = qr;
+    $('[data-ch-kode-tip]').hidden = qr;
+    $('[data-ch-paid]').textContent = qr ? 'Saya sudah bayar' : 'Saya sudah transfer';
+    const qb = $('[data-qris-ch]');
+    if (qr) qrisRender(qb, d.harga, d.kode); else qb.hidden = true;
     $('[data-ch-amount]').textContent = d.hargaTeks;
     $('[data-ch-jenis]').textContent = d.bayar_ke.jenis;
     $('[data-ch-nomor]').textContent = d.bayar_ke.nomor;
@@ -757,7 +887,7 @@
       ['Kode pesanan', d.kode],
       ['Hari jual', `${d.untuk}, ${d.jam}`],
       ['Terima', d.cara_terima === 'Diantar' ? `Diantar ke ${d.lokasi}` : d.lokasi],
-      ['Pembayaran', `${d.hargaTeks} ke ${d.bayar_ke.jenis}, lunas`]
+      ['Pembayaran', `${d.hargaTeks} ${d.bayar_ke.jenis === 'QRIS' ? 'lewat QRIS' : 'ke ' + d.bayar_ke.jenis}, lunas`]
     ];
     $('[data-ch-receipt]').innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd></dd></div>`).join('');
     $$('[data-ch-receipt] dd').forEach((dd, i) => { dd.textContent = rows[i][1]; });
@@ -771,14 +901,14 @@
     else if (d.status === 'lunas') step('lunas');
     else if (d.status === 'main') info('Sedang bermain', 'Kesempatan main untuk pesanan ini sudah dimulai. Selesaikan permainannya di game. Kalau halaman sempat tertutup, hasilnya dihitung skor 0 setelah 15 menit.');
     else if (d.status === 'selesai') { fillHasil(); step('hasil'); }
-    else if (d.status === 'batal') info('Pesanan dibatalkan', `${d.alasan_batal || 'Pesanan ini dibatalkan'}. Kalau kamu sudah transfer, hubungi admin dengan kode ${d.kode}.`, 'Pesan paket baru');
+    else if (d.status === 'batal') info('Pesanan dibatalkan', `${d.alasan_batal || 'Pesanan ini dibatalkan'}. Kalau kamu sudah membayar, hubungi admin dengan kode ${d.kode}.`, 'Pesan paket baru');
   }
 
   // Dipanggil dari tombol Tantangan di game dan dari kotak status
   function openTantangan() {
     if (tData && tData.status !== 'batal') { showForStatus(); openCh(); return; }
     if (tData && tData.status === 'batal') clearOrder();
-    if (!C.pembayaran || !C.pembayaran.length) {
+    if (!QRIS && !(C.pembayaran && C.pembayaran.length)) {
       info('Segera dibuka', 'Pembelian paket tantangan dibuka sebentar lagi. Sementara itu, main mode latihan dulu, gratis.');
       openCh(); return;
     }
@@ -825,7 +955,7 @@
     const box = $('[data-ch-status]'), d = tData;
     if (!d) { box.hidden = true; return; }
     const teks = {
-      menunggu_bayar: [`Pesanan ${d.kode} menunggu transfer ${d.hargaTeks}`, 'Lanjutkan'],
+      menunggu_bayar: [`Pesanan ${d.kode} menunggu pembayaran ${d.hargaTeks}`, 'Lanjutkan'],
       cek_admin: [`Menunggu konfirmasi admin untuk ${d.kode}`, 'Lihat'],
       lunas: ['Pembayaran diterima. Tantanganmu sudah terbuka di game.', 'Info'],
       main: [`Sedang bermain (${d.kode})`, 'Info'],
@@ -941,11 +1071,11 @@
       { el: '.hero .status', judul: 'Cek jadwal pre-order', teks: 'Di sini tertulis pre-order sedang buka atau tutup, untuk hari apa, dan sampai jam berapa.' },
       { el: () => kartu() && $('.sizes', kartu()), judul: 'Pilih ukuran', teks: 'Small 12 oz, Medium 14 oz, atau Large 16 oz. Harganya ikut berubah.' },
       { el: () => kartu() && $('[data-add]', kartu()), judul: 'Tekan Tambah', teks: 'Minumannya masuk keranjang. Bisa tambah beberapa minuman sekaligus.' },
-      { el: '.nav [data-open-order]', judul: 'Buka pesanan', teks: 'Tekan Pesan di kanan atas, isi nama, nomor WhatsApp, dan alamat antar, lalu tekan Kirim lewat WhatsApp. Pesananmu langsung tercatat di tim kami.' },
+      { el: () => (!$('[data-cartbar]').hidden ? $('[data-cartbar]') : $('.nav [data-open-order]')), judul: 'Buka pesanan', teks: 'Setelah menambah minuman, tekan Lanjut pesan di bawah layar (atau Pesan di kanan atas). Isi nama, nomor WhatsApp, dan alamat antar, lalu tekan Kirim lewat WhatsApp.' },
       { el: '#challenge .hadiah', judul: 'Game berhadiah', teks: 'Latihan gratis. Ambil paket tantangan (1 cup Medium + main sekali), lalu skormu menentukan bonusnya: voucher, cap tambahan, atau naik ke Large. Gamenya ada tepat di bawah.' },
       { el: '[data-kartu]', judul: 'Kartu stamp digital', teks: 'Setiap pesanan selesai dapat 1 cap. Kumpulkan 5 cap, tukar dengan 1 cup Small gratis. Tidak perlu kartu kertas.' },
       { el: '[data-poin-form]', judul: 'Cek kartumu', teks: 'Tulis nomor WhatsApp yang kamu pakai saat pesan untuk melihat cap, voucher, skor tantangan, dan status pesananmu.' },
-      { el: '[data-qr]', judul: 'Segera: QR di cup', teks: 'Nanti cukup scan QR di kemasan untuk langsung membuka kartu stamp dan skormu.', tombol: 'Siap pesan' }
+      { el: '[data-qr]', judul: 'QR di setiap cup', teks: 'Setiap cup ada stiker QR. Scan, jawab 3 soal seputar kopi dan IT. Kalau benar semua, +1 cap masuk ke kartu stamp-mu.', tombol: 'Siap pesan' }
     ], { kunci: 'pesan-v1' });
   }
   $$('[data-tur-mulai]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); turPesan(); }));

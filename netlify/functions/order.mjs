@@ -60,7 +60,7 @@ export default async (req, context) => {
     subtotal, potongan_stamp: potStamp, potongan_voucher: potVoucher, total: subtotal - potStamp - potVoucher,
     total_klien: Number(b.total) || null,
     cara_terima: cara, lokasi: cara === 'Diantar' ? str(b.lokasi, 120) : `Ambil sendiri di ${C.lokasiAmbil}`,
-    jam: str(b.jam, 40), bayar: str(b.bayar, 20), pernah_beli: lama ? 'Sudah' : 'Belum',
+    jam: str(b.jam, 40), bayar: ['Transfer', 'Tunai', 'QRIS'].includes(b.bayar) ? b.bayar : 'Transfer', pernah_beli: lama ? 'Sudah' : 'Belum',
     tukar_stamp: !!potStamp, stamp_gratis: potStamp ? `${small.nama} Small` : '', pakai_voucher: !!potVoucher,
     sumber: str(b.sumber, 30), catatan: str(b.catatan, 200), untuk_hari: str(b.untuk_hari, 60), untuk_ms: Number(b.untuk_ms) || null
   };

@@ -67,6 +67,27 @@ pesan/cek, kartu langsung terisi saat bagian itu terlihat, dan form pesanan teri
 1 pesanan selesai = 1 cap; Challenge skor 1.800–2.999 = +1 cap; 5 cap = 1 cup Small gratis; Challenge skor
 < 1.800 = voucher Rp1.000. Di form pesanan, pilihan tukar cap/voucher otomatis terkunci kalau saldonya belum cukup.
 
+### Pembayaran QRIS (nominal otomatis)
+Kode QRIS statis DANA Bisnis ada di `config.js` (`qris`), bisa diganti/dimatikan dari master admin (Pengaturan → QRIS).
+Saat pembeli memilih QRIS (pesanan biasa dan paket Challenge), web mengubah QRIS statis menjadi QRIS dinamis berisi
+nominal = total (tag 54, CRC dihitung ulang, `public/assets/js/cc-qr.js`). Ada tombol **Simpan gambar QRIS** (untuk
+scan dari galeri kalau pesan dari HP yang sama) dan cadangan **QRIS tanpa nominal**. Admin tetap menandai lunas setelah
+cek DANA Bisnis.
+
+### Kuis QR di cup (`/k/<token>`)
+Setiap stiker cup memuat QR ke `/k/<KODE>-<tanda>`; tanda dibuat server dengan HMAC (env **`KUIS_SECRET`**), jadi QR
+tidak bisa ditebak dan halaman kuis tidak bisa dipakai tanpa QR (tidak ditautkan dari web utama). Isi: 3 soal acak
+(2 pilihan ganda + 1 isian, kopi & IT, kunci hanya di server, `lib/kuis.mjs`) + 2 pertanyaan umpan balik (nilai rasa
+1–5, hal yang perlu ditingkatkan) + saran opsional. Benar semua = +1 cap ke nomor WA penjawab. Jatah: 1 jawaban per
+cup di pesanan, satu nomor sekali per pesanan; stiker tanpa nama memakai kuis umum (satu nomor sekali). Jawaban di
+store Blobs `kuis`, rekapnya di tab **Kuis** master admin (unduh CSV untuk laporan).
+
+### Stiker cup (`/master/stiker.html`)
+Dari master admin → **Cetak stiker cup**. Pilih hari jual; satu stiker per cup sesuai ukuran di pesanan, nama pembeli
+tercetak (bisa diubah sebelum cetak), QR khusus pesanan itu. Bisa tambah stiker tanpa nama (bar nama ditulis tangan).
+Ukuran: Small 58 × 40 mm (mendatar, cup 12 oz oval), Medium 48 × 66 mm, Large 52 × 76 mm. Cetak A4 skala 100%;
+garis kalibrasi 5 cm ada di lembar. Pratinjau desain tanpa data: `/master/stiker.html?contoh`.
+
 ### Link CC Admin tanpa deploy
 Tab **Admin** di master admin: buat link baru (link lama langsung mati), cabut akses (notifikasi HP-nya ikut berhenti),
 aktifkan lagi, atau tambah admin. Disimpan di Blobs (`pengaturan/admin`, hanya hash), `ADMIN_KEYS` tetap jadi dasar.
@@ -81,13 +102,14 @@ Link `https://codecaffeine-ump.netlify.app/master/#k=<kunci>` (env `MASTER_KEYS`
 - **Sampah:** data yang dihapus tidak tampil di CC Admin; bisa dipulihkan atau dihapus permanen.
 - **Menu:** nama, deskripsi, harga S/M/L, foto (dipangkas & dikecilkan otomatis; pakai PNG latar transparan),
   tampil/sembunyi, habis, menu andalan, urutan, tambah/hapus menu.
-- **Pengaturan:** pengumuman di web, hari jual khusus, jadwal rutin, tujuan transfer, kontak.
+- **Kuis:** jawaban kuis QR di cup, nilai rasa, hal yang perlu ditingkatkan, saran, tingkat benar per soal, CSV.
+- **Pengaturan:** pengumuman di web, hari jual khusus, jadwal rutin, tujuan transfer, QRIS, kontak.
 
 Perubahan menu/pengaturan disimpan di Netlify Blobs (store `pengaturan`) dan menimpa `config.js`.
 `/assets/js/config.js` disajikan fungsi `config` (cache CDN 60 detik, dibersihkan saat disimpan), jadi web dan server
 selalu memakai harga yang sama. "Kembalikan ke bawaan" kembali ke isi file.
 
-Penyimpanan Netlify Blobs: `challenge` (paket Challenge), `web` (pesanan web), `pengaturan`, `foto`, `langganan` (notifikasi).
+Penyimpanan Netlify Blobs: `challenge` (paket Challenge), `web` (pesanan web), `pengaturan`, `foto`, `langganan` (notifikasi), `kuis` (jawaban kuis cup).
 Env `IMPOR_FORMS` (opsional) berisi pesanan lama dari Netlify Forms yang diimpor sekali ke store `web`.
 
 ### Uji lokal
@@ -118,6 +140,10 @@ netlify/functions/challenge.mjs  API pembeli (/api/challenge/*)
 netlify/functions/admin.mjs      API CC Admin (/api/admin/*)
 netlify/functions/master.mjs     API master admin (/api/master/*)
 netlify/functions/order.mjs      pesanan web masuk (/api/order)
+netlify/functions/kuis.mjs       kuis QR di cup (/api/kuis/*)
+public/kuis/                     halaman kuis (dibuka lewat /k/<token>)
+public/master/stiker.html        cetak stiker cup
+public/assets/js/qr.js           pembuat QR (qrcode-generator, MIT, Kazuhiko Arase); cc-qr.js: QR SVG + QRIS dinamis
 netlify/functions/config.mjs     /assets/js/config.js dinamis
 netlify/functions/foto.mjs       foto menu unggahan (/foto/*)
 netlify/functions/lib/           penyimpanan, jadwal, aturan pesanan, notifikasi
@@ -125,4 +151,4 @@ scripts/dev-server.mjs           server uji lokal
 ```
 
 ## Tahap berikutnya
-1. QR di cup: arahkan ke `https://codecaffeine-ump.netlify.app/#member` (kartu stamp & skor langsung terbuka)
+1. Akun Instagram/TikTok (isi di master admin, tanpa deploy)

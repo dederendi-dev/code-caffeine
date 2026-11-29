@@ -10,6 +10,7 @@ import { daftarAdmin, linkBaru, aturAktif } from './lib/adminkey.mjs';
 import { hapusLanggananAdmin } from './lib/push.mjs';
 import { KEY, kedaluwarsa, hadiahTeks } from './lib/pesanan.mjs';
 import { bacaOverride, gabung, validasi, simpanConfig, hapusOverride } from './lib/katalog.mjs';
+import { urlKuis, KODE_UMUM } from './lib/kuis.mjs';
 
 export const config = { path: '/api/master/*' };
 
@@ -55,6 +56,30 @@ export default async (req) => {
   }
 
   if (req.method === 'GET' && aksi === 'admin') return json({ admin, daftar: await daftarAdmin() });
+
+  /* ---------- kuis QR di cup: jawaban & umpan balik (untuk laporan) ---------- */
+  if (req.method === 'GET' && aksi === 'kuis') {
+    const jawab = (await semua(store('kuis'), 'jawab/')).sort((a, b) => Date.parse(b.t) - Date.parse(a.t));
+    return json({ admin, jawab });
+  }
+
+  /* ---------- stiker cup: pesanan + URL QR kuis bertanda tangan ---------- */
+  if (req.method === 'GET' && aksi === 'stiker') {
+    const origin = url.origin;
+    const web = (await semua(store('web'), 'web/')).filter(p => !p.dihapus_at && (p.status || 'baru') !== 'batal');
+    const ch = (await semua(store('challenge'), 'pesanan/')).filter(p => !p.dihapus_at && !['batal', 'menunggu_bayar'].includes(p.status));
+    const cupWeb = p => {
+      const n = { S: 0, M: 0, L: 0 };
+      for (const i of p.items || []) { const u = i.ukuran || i.size; if (n[u] != null) n[u] += Number(i.qty) || 0; }
+      return n;
+    };
+    const daftar = [
+      ...web.map(p => ({ kode: p.kode, jenis: 'web', nama: p.nama, untuk: p.untuk_hari, untuk_ms: p.untuk_ms || 0, dibuat: p.dibuat, isi: p.pesanan, cup: cupWeb(p), url: urlKuis(origin, /^W[A-Z0-9]{5}$/.test(p.kode || '') ? p.kode : KODE_UMUM) })),
+      ...ch.map(p => ({ kode: p.kode, jenis: 'challenge', nama: p.nama, untuk: p.untuk, untuk_ms: p.untuk_ms || 0, dibuat: p.dibuat, isi: `${p.menuNama} (Challenge)`,
+        cup: p.tier === 'large' ? { S: 0, M: 0, L: 1 } : { S: 0, M: 1, L: 0 }, url: urlKuis(origin, p.kode) }))
+    ].sort((a, b) => (b.untuk_ms - a.untuk_ms) || Date.parse(a.dibuat) - Date.parse(b.dibuat));
+    return json({ admin, daftar, umum: urlKuis(origin, KODE_UMUM) });
+  }
 
   if (req.method !== 'POST') return fail('Metode tidak didukung.', 405);
 
