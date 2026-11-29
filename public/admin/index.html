@@ -700,7 +700,12 @@ main { max-width: 680px; margin: 0 auto; padding: 18px 14px calc(110px + env(saf
   });
   $('[data-notif-test]').addEventListener('click', async e => {
     const b = e.currentTarget; b.disabled = true;
-    try { const r = await api('tes-notif', {}); toast(r.sent ? `Notifikasi terkirim ke ${r.sent} HP admin` : (r.error || 'Belum ada HP yang menerima notifikasi')); }
+    try {
+      const r = await api('tes-notif', {});
+      const ok = r.terkirim && r.terkirim.length ? `Terkirim ke ${r.sent} HP: ${[...new Set(r.terkirim)].join(', ')}.` : '';
+      const no = r.gagal && r.gagal.length ? ` Gagal ke ${r.gagal.map(g => `${g.admin}${g.hapus ? ' (sudah tidak aktif, buka admin lagi lalu aktifkan notifikasi)' : ` (kode ${g.kode})`}`).join(', ')}.` : '';
+      toast((ok + no).trim() || r.error || 'Belum ada HP yang menerima notifikasi. Tekan Aktifkan notifikasi dulu.', 6000);
+    }
     catch (err) { toast(err.message); }
     finally { b.disabled = false; }
   });

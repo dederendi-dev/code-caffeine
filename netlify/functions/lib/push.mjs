@@ -23,18 +23,25 @@ export async function kirimNotif({ title, body, tag, kecuali }) {
     return { sent: 0, logged: true };
   }
   const { VAPID_PUBLIC_KEY: pub, VAPID_PRIVATE_KEY: priv } = process.env;
-  if (!pub || !priv) return { sent: 0, error: 'VAPID belum diatur' };
+  if (!pub || !priv) { console.log(JSON.stringify({ notif: tag || 'pesanan', error: 'VAPID belum diatur' })); return { sent: 0, error: 'VAPID belum diatur' }; }
   webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'https://codecaffeine-ump.netlify.app', pub, priv);
   const st = subStore();
   const { blobs } = await st.list();
-  let sent = 0;
+  const terkirim = [], gagal = [];
   await Promise.allSettled(blobs.map(async b => {
     const rec = await st.get(b.key, { type: 'json' });
     if (!rec || (kecuali && rec.admin === kecuali)) return;
-    try { await webpush.sendNotification(rec.sub, payload, { TTL: 3600, urgency: 'high' }); sent++; }
-    catch (err) { if (err.statusCode === 404 || err.statusCode === 410) await st.delete(b.key); }
+    try { await webpush.sendNotification(rec.sub, payload, { TTL: 3600, urgency: 'high' }); terkirim.push(rec.admin || '?'); }
+    catch (err) {
+      // 404/410 = langganan sudah tidak berlaku (aplikasi dihapus / izin dicabut): buang
+      const kode = err.statusCode || 0;
+      gagal.push({ admin: rec.admin || '?', kode, hapus: kode === 404 || kode === 410 });
+      if (kode === 404 || kode === 410) await st.delete(b.key);
+    }
   }));
-  return { sent };
+  // Tercatat di log fungsi Netlify untuk memeriksa notifikasi yang tidak sampai (tanpa alamat/kunci langganan)
+  console.log(JSON.stringify({ notif: tag || 'pesanan', langganan: blobs.length, terkirim, gagal }));
+  return { sent: terkirim.length, terkirim, gagal, langganan: blobs.length };
 }
 
 // Dipakai saat akses admin dicabut: HP-nya berhenti menerima notifikasi pesanan
