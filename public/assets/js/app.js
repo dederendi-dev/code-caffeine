@@ -584,6 +584,7 @@
     $('[data-sent-text]').innerHTML = SENT_TEXT;
     $('[data-sent-kode]').textContent = ` dengan kode ${kode}`;
     const totalBayar = netTotal();
+    catatStat({ kode, wa: v.wa, total: totalBayar, bayar: v.bayar, cara: v.cara_terima });
     const sBox = $('[data-qris-sent]');
     sBox.dataset.statis = '0'; sBox.dataset.kunci = '';
     if (QRIS && v.bayar === 'QRIS') {
@@ -619,9 +620,62 @@
   $('[data-finish]').addEventListener('click', () => { resetForm(); closeSheet(); });
   $('[data-cek-status]').addEventListener('click', () => {
     const wa = (() => { try { return localStorage.getItem('cc-wa') || ''; } catch (e) { return ''; } })();
+    hapusStat();
     resetForm(); closeSheet();
     bukaPoin(wa);
   });
+
+  /* ================= Pop-up setelah pesan: status pesanan bisa dipantau ================= */
+  // Muncul saat pembeli kembali dari WhatsApp, saat layar "Tinggal satu langkah" ditutup, atau saat web dibuka lagi
+  // (kalau HP sempat memuat ulang halaman). Hanya sekali per pesanan. Untuk QRIS, tidak menutupi QR yang belum dibayar.
+  const STAT_KEY = 'cc-pesanan-baru';
+  const statPop = $('[data-stat-pop]');
+  function bacaStat() {
+    try { const d = JSON.parse(localStorage.getItem(STAT_KEY) || 'null'); return d && Date.now() - d.t < 3 * 3600e3 ? d : null; } catch (e) { return null; }
+  }
+  function hapusStat() { try { localStorage.removeItem(STAT_KEY); } catch (e) { /* abaikan */ } }
+  function catatStat(d) { try { localStorage.setItem(STAT_KEY, JSON.stringify({ ...d, t: Date.now() })); } catch (e) { /* abaikan */ } }
+  function tampilStat() {
+    const d = bacaStat();
+    if (!d || statPop.open) return;
+    $('[data-stat-kode]').innerHTML = `Kode <b>${esc(d.kode)}</b>, total <b>${rupiah(d.total)}</b>`;
+    $('[data-stat-wa]').textContent = d.wa || 'WhatsApp-mu';
+    $('[data-stat-antar]').textContent = d.cara === 'Diantar' ? 'Diantar' : 'Siap diambil';
+    const box = $('[data-stat-qris-box]');
+    $('[data-stat-qris]').hidden = !(QRIS && d.bayar === 'QRIS' && d.total > 0);
+    $('[data-stat-qris-buka]').hidden = false;
+    box.hidden = true; box.dataset.kunci = ''; box.dataset.statis = '0';
+    statPop.showModal();
+  }
+  function tutupStat() { hapusStat(); if (statPop.open) statPop.close(); }
+  $('[data-stat-qris-buka]').addEventListener('click', e => {
+    const d = bacaStat(); if (!d) return;
+    e.currentTarget.hidden = true;
+    qrisRender($('[data-stat-qris-box]'), d.total, d.kode);
+  });
+  $('[data-stat-tutup]').addEventListener('click', tutupStat);
+  statPop.addEventListener('cancel', hapusStat);
+  $('[data-stat-lihat]').addEventListener('click', () => {
+    const d = bacaStat();
+    tutupStat();
+    if (sheet.open) { resetForm(); closeSheet(); }
+    bukaPoin(d ? d.wa : '');
+  });
+  // kembali dari WhatsApp
+  let keWA = false;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (bacaStat()) keWA = true; return; }
+    if (!keWA) return;
+    keWA = false;
+    const d = bacaStat();
+    if (!d) return;
+    if (d.bayar === 'QRIS' && QRIS && sheet.open && !sent.hidden) return;   // QR bayar masih di layar: biarkan
+    setTimeout(tampilStat, 500);
+  });
+  // layar terkirim ditutup (Selesai, tombol X, atau ketuk di luar)
+  sheet.addEventListener('close', () => { if (bacaStat()) setTimeout(tampilStat, 250); });
+  // halaman dimuat ulang setelah pesan
+  if (bacaStat()) setTimeout(() => { if (!document.querySelector('dialog[open]')) tampilStat(); }, 700);
 
   /* ================= Catatan pesanan ke CC Admin: dijamin terkirim ================= */
   // Pesanan disimpan dulu di HP. Kalau koneksi putus atau halaman langsung berpindah ke WhatsApp,

@@ -385,7 +385,7 @@
         <a class="btn btn-solid" data-wa-again href="#" target="_blank" rel="noopener">Buka WhatsApp</a>
         <button class="btn btn-glass glass" type="button" data-finish>Selesai</button>
       </div>
-      <p class="sent-help">Status pesanan dan cap kartumu bisa dicek kapan saja di bagian <b>Member</b> dengan nomor WhatsApp-mu.</p>
+      <p class="sent-help">Status pesanan dan cap kartumu bisa dicek kapan saja di bagian <b>Kartu stamp</b> dengan nomor WhatsApp-mu.</p>
       <div class="sent-actions">
         <button class="btn btn-glass glass" type="button" data-cek-status>Lihat status pesananku</button>
       </div>
@@ -507,6 +507,31 @@
         <button type="button" class="btn btn-solid btn-wide" data-ch-info-btn>Oke</button>
         <a class="btn-link" data-ch-wa3 target="_blank" rel="noopener">Hubungi admin</a>
       </div>
+    </div>
+  </dialog>
+
+  <!-- Setelah pesan: tegaskan bahwa status pesanan bisa dipantau -->
+  <dialog class="sambut stat-pop" data-stat-pop aria-labelledby="stat-pop-judul">
+    <span class="stat-ok" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <h2 id="stat-pop-judul">Pesananmu sudah masuk</h2>
+    <p class="stat-kode" data-stat-kode></p>
+    <div class="stat-qris" data-stat-qris hidden>
+      <button type="button" class="btn-link" data-stat-qris-buka>Belum bayar? Tampilkan QRIS-nya lagi</button>
+      <div class="qris-box" data-stat-qris-box hidden></div>
+    </div>
+    <div class="stat-pantau">
+      <h3>Pantau statusnya di web ini</h3>
+      <ol class="stat-alur" aria-label="Urutan status pesanan">
+        <li class="aktif"><i></i><span>Menunggu konfirmasi</span></li>
+        <li><i></i><span>Diproses</span></li>
+        <li><i></i><span data-stat-antar>Diantar</span></li>
+        <li><i></i><span>Selesai</span></li>
+      </ol>
+      <p>Buka bagian <b>Kartu stamp</b>, lalu masukkan nomor <b data-stat-wa>WhatsApp-mu</b>. Statusnya berubah begitu admin memproses pesananmu, jadi tidak perlu tanya lewat chat.</p>
+    </div>
+    <div class="sambut-aksi">
+      <button class="btn btn-solid" type="button" data-stat-lihat>Lihat status pesananku</button>
+      <button class="btn btn-glass glass" type="button" data-stat-tutup>Oke, nanti saja</button>
     </div>
   </dialog>
 

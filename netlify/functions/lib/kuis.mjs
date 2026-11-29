@@ -183,8 +183,9 @@ const BANK = [
       opsi: opsiDari(rng, u.oz, [...uk.map(x => x.oz), 8, 10, 18, 20], 4, (a, b) => a - b).map(n => `${n} oz`), benar: `${u.oz} oz` };
   } },
   { id: 'andalan', slot: 'web', tema: 'menu', label: 'Menu andalan', buat: (C, rng) => {
+    // label Andalan hanya tampil kalau menunya tidak habis (kalau habis, labelnya diganti "Habis")
     const menu = menuAktif(C), a = menu.find(m => m.andalan);
-    if (!a || menu.length < 3) return null;
+    if (!a || a.habis || menu.length < 3) return null;
     return { tipe: 'pilihan', teks: 'Di web Code Caffeine, minuman mana yang diberi label Andalan?',
       opsi: opsiDari(rng, a.nama, menu.map(m => m.nama)), benar: a.nama };
   } },
