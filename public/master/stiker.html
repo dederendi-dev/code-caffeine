@@ -12,7 +12,7 @@
     @font-face { font-family: "Press Start 2P"; src: url("/assets/fonts/press-start-2p.woff2") format("woff2"); font-display: block; }
 
     :root {
-      --esp: #1E130C; --krem: #F6EEE3; --kar: #C8874A; --kar-muda: #DDA56C; --coklat: #6E5241; --redup: #9B8170;
+      --esp: #1E130C; --tinta: #2E1D12; --latte: #F3E3CC; --krem: #F6EEE3; --kar: #C8874A; --kar-muda: #DDA56C; --coklat: #6E5241; --redup: #9B8170;
       --ui-bg: #F4EDE4; --ui-ink: #20140D; --ui-ink2: #6B5849; --ui-line: rgba(40, 24, 14, .14);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -63,16 +63,17 @@
     }
     .stk-L { --w: 52mm; --h: 76mm; --band: 16.5mm; --qr: 29mm; --nama: 4.8mm; --pad: 3mm; }
 
+    /* Pita atas terang: blok gelap besar membuat tinta menumpuk dan luntur di kertas stiker glossy */
     .stk-top {
-      height: var(--band); flex: none; background: var(--esp); color: var(--krem);
+      height: var(--band); flex: none; background: var(--latte); color: var(--tinta); border-bottom: .5mm solid var(--kar);
       padding: 2.2mm var(--pad) 0; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 2mm; align-content: start;
     }
     .stk-logo { width: 8.4mm; height: auto; grid-row: span 2; align-self: center; }
     .stk-L .stk-logo { width: 9.2mm; }
     .stk-merek { font: 700 3.9mm/1 "Inter Tight", Inter, sans-serif; letter-spacing: -.03em; align-self: end; padding-top: .4mm; white-space: nowrap; }
     .stk-L .stk-merek { font-size: 4.2mm; }
-    .stk-sub { font: 500 1.75mm/1.2 Inter, sans-serif; color: var(--kar-muda); align-self: start; margin-top: .7mm; white-space: nowrap; }
-    .stk-kode { grid-column: 1 / -1; margin-top: 1.5mm; font: 1.45mm/1 "Press Start 2P", monospace; color: var(--kar-muda); letter-spacing: 0; white-space: nowrap; overflow: hidden; }
+    .stk-sub { font: 600 1.75mm/1.2 Inter, sans-serif; color: #A8652F; align-self: start; margin-top: .7mm; white-space: nowrap; }
+    .stk-kode { grid-column: 1 / -1; margin-top: 1.5mm; font: 1.45mm/1 "Press Start 2P", monospace; color: #A8652F; letter-spacing: 0; white-space: nowrap; overflow: hidden; }
     .stk-L .stk-kode { font-size: 1.6mm; margin-top: 1.8mm; }
 
     .stk-isi { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6mm; padding: 0 var(--pad); }
@@ -93,7 +94,7 @@
     .stk-nama-atas { display: flex; justify-content: space-between; align-items: baseline; gap: 1mm; font: 500 1.65mm/1.2 Inter, sans-serif; color: var(--coklat); }
     .stk-nama-atas small { font: 600 1.45mm/1 Inter, sans-serif; color: var(--redup); letter-spacing: .02em; }
     .stk-nama-atas i { font-style: normal; font-weight: 700; color: var(--kar); margin-right: .5mm; }
-    .stk-nama b { display: block; margin-top: .5mm; height: calc(var(--nama) * 1.15); font: 700 var(--nama)/1.15 "Inter Tight", Inter, sans-serif; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; color: var(--esp); }
+    .stk-nama b { display: block; margin-top: .5mm; height: calc(var(--nama) * 1.15); font: 700 var(--nama)/1.15 "Inter Tight", Inter, sans-serif; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; color: var(--tinta); }
     .stk-nama b.kosong { border-bottom: .3mm dashed #BDA894; }
 
     /* Small (12 oz, cup oval): mendatar & pendek supaya tidak kusut di dinding cup yang melengkung */
@@ -180,7 +181,7 @@
     const UK = { S: { nama: 'Small', oz: 12 }, M: { nama: 'Medium', oz: 14 }, L: { nama: 'Large', oz: 16 } };
     const qrCache = {};
     const ATURAN = { soal: 5, lulus: 5 };   // diperbarui dari server (aturan kuis yang berlaku)
-    const qrSvg = url => qrCache[url] || (qrCache[url] = CCQR.svg(url, { ecc: 'Q', tepi: 2, warna: '#1E130C', latar: '#FFFFFF', label: 'QR kuis Code Caffeine' }));
+    const qrSvg = url => qrCache[url] || (qrCache[url] = CCQR.svg(url, { ecc: 'Q', tepi: 2, warna: '#2E1D12', latar: '#FFFFFF', label: 'QR kuis Code Caffeine' }));
 
     // Nama tercetak: huruf depan kapital, maksimal 2 kata dan 14 huruf
     function namaCetak(n) {
@@ -197,7 +198,7 @@
       const syarat = ATURAN.lulus < ATURAN.soal ? `benar ${ATURAN.lulus}` : 'benar semua';
       const cta = size === 'S' ? `Jawab ${ATURAN.soal} soal,<br>${syarat} <b>+1 cap</b>` : `Jawab ${ATURAN.soal} soal, ${syarat} <b>+1 cap</b>`;
       const namaBar = `<div class="stk-nama"><div class="stk-nama-atas"><span><i>//</i>diracik untuk</span>${kode ? `<small>${esc(kode)}</small>` : ''}</div><b class="${kosong ? 'kosong' : ''}">${esc(nama || '')}</b></div>`;
-      const top = `<div class="stk-top"><img class="stk-logo" src="/assets/img/logo-ikon.svg" alt=""><span class="stk-merek">Code Caffeine</span><span class="stk-sub">${UK[size].oz} oz</span><span class="stk-kode">while(ngantuk) kopi++;</span></div>`;
+      const top = `<div class="stk-top"><img class="stk-logo" src="/assets/img/ikon-satu-warna-gelap.svg" alt=""><span class="stk-merek">Code Caffeine</span><span class="stk-sub">${UK[size].oz} oz</span><span class="stk-kode">while(ngantuk) kopi++;</span></div>`;
       if (size === 'S') return `<div class="stk stk-S">${top}<div class="stk-isi">${qr}</div><div class="stk-kanan"><p class="stk-cta">${cta}</p>${namaBar}</div></div>`;
       return `<div class="stk stk-${size}">${top}<div class="stk-isi">${qr}<p class="stk-cta">${cta}</p></div>${namaBar}</div>`;
     }
