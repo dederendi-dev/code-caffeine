@@ -43,7 +43,10 @@ export const LULUS_MIN = 5;                 // benar minimal berapa untuk dapat 
 export const CAP_GRATIS_TEKS = `Kumpulkan ${CAP_GRATIS} cap untuk 1 cup Small gratis.`;
 export const NAMA_TIM = 'Bytepreneur';      // sesuai bagian "Tentang" di web
 const JUMLAH_TIM = 6;                       // "enam mahasiswa Teknik Informatika" di bagian Tentang
-const ANGKA_KATA = { 5: 'lima', 6: 'enam', 7: 'tujuh' };
+const ANGKA_KATA = ['nol', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas', 'dua belas'];
+// nama & jumlah anggota bisa diubah dari master admin (Teks halaman web); kuis memakai yang sama dengan web
+const namaTim = C => (C.teks && C.teks.namaTim) || NAMA_TIM;
+const jumlahTim = C => (C.teks && Number(C.teks.jumlahTim)) || JUMLAH_TIM;
 const TULISAN_STIKER = 'diracik untuk';     // tercetak di bar nama setiap stiker cup: "// diracik untuk"
 const VERSI = 2;                            // naikkan kalau bank soal diubah, supaya sesi lama diminta muat ulang
 
@@ -218,14 +221,14 @@ const BANK = [
   } },
 
   // ---- isian fakta Code Caffeine ----
-  { id: 'tim', slot: 'isian', tema: 'tim', label: 'Nama kelompok', buat: () => ({
+  { id: 'tim', slot: 'isian', tema: 'tim', label: 'Nama kelompok', buat: C => ({
     tipe: 'isian', petunjuk: 'Tulis namanya',
     teks: 'Code Caffeine dijalankan oleh kelompok mahasiswa Teknik Informatika UMP. Apa nama kelompoknya?',
-    kunci: NAMA_TIM, cek: j => cocokKata(String(j).replace(/^\s*(kelompok|tim)\s+/i, ''), NAMA_TIM) }) },
-  { id: 'tim-jumlah', slot: 'isian', tema: 'tim', label: 'Jumlah anggota tim', buat: () => ({
+    kunci: namaTim(C), cek: j => cocokKata(String(j).replace(/^\s*(kelompok|tim)\s+/i, ''), namaTim(C)) }) },
+  { id: 'tim-jumlah', slot: 'isian', tema: 'tim', label: 'Jumlah anggota tim', buat: C => ({
     tipe: 'isian', petunjuk: 'Tulis angkanya',
     teks: 'Menurut web Code Caffeine, ada berapa mahasiswa yang menjalankan Code Caffeine?',
-    kunci: String(JUMLAH_TIM), cek: j => bacaAngka(j) === JUMLAH_TIM || normal(j).replace(/(orang|mahasiswa|anggota)$/, '') === ANGKA_KATA[JUMLAH_TIM] }) },
+    kunci: String(jumlahTim(C)), cek: j => bacaAngka(j) === jumlahTim(C) || normal(j).replace(/(orang|mahasiswa|anggota)$/, '') === normal(ANGKA_KATA[jumlahTim(C)] || '') }) },
   { id: 'lokasi', slot: 'isian', tema: 'lokasi', label: 'Titik ambil sendiri', buat: C => {
     const lok = String(C.lokasiAmbil || '').trim();
     if (!lok || lok.length > 30) return null;
@@ -250,7 +253,8 @@ export const labelSoal = id => (BANK.find(b => b.id === id) || {}).label || id;
 
 // Sidik data toko yang dipakai soal. Kalau berubah di tengah sesi (harga diubah admin), soal dibuat ulang.
 const sidik = C => crypto.createHash('sha256').update(JSON.stringify({
-  m: menuAktif(C).map(m => [m.id, m.nama, m.harga, !!m.andalan]), u: ukuranDari(C)
+  m: menuAktif(C).map(m => [m.id, m.nama, m.harga, !!m.andalan]), u: ukuranDari(C),
+  ...(C.teks && (C.teks.namaTim || C.teks.jumlahTim) ? { t: [namaTim(C), jumlahTim(C)] } : {})
 })).digest('base64url').slice(0, 10);
 
 // Soal lengkap (dengan kunci) untuk satu QR + satu nomor WA. Selalu sama untuk masukan yang sama.

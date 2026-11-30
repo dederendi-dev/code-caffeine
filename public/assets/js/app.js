@@ -17,6 +17,28 @@
   const toMin = hhmm => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
   const jam = hhmm => hhmm.replace(':', '.');
 
+  /* ================= Teks halaman dari master admin ================= */
+  // Tanpa isian di master admin, tulisan bawaan di HTML yang tampil. Lokasi ambil, area antar, dan nama kelompok
+  // selalu mengikuti pengaturan, supaya sama dengan jawaban kuis.
+  (function teksWeb() {
+    const T = C.teks || {};
+    const tim = T.namaTim || 'Bytepreneur', jumlah = Number(T.jumlahTim) || 6;
+    const KATA = ['nol', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas', 'dua belas'];
+    const isi = t => String(t).replace(/\{lokasi\}/g, C.lokasiAmbil || 'Kembaran').replace(/\{area\}/g, C.areaAntar || 'kampus')
+      .replace(/\{tim\}/g, tim).replace(/\{jumlah\}/g, KATA[jumlah] || String(jumlah));
+    const set = (sel, v) => $$(sel).forEach(e => { if (v) e.textContent = v; });
+    set('[data-isi="lokasi"]', C.lokasiAmbil);
+    set('[data-isi="area"]', C.areaAntar);
+    set('[data-isi="tim"]', tim);
+    if (T.heroJudul1 || T.heroJudul2) {
+      const h = $('[data-teks-hero]');
+      if (h) { h.textContent = ''; h.append(T.heroJudul1 || 'Diracik pelan.', document.createElement('br'), T.heroJudul2 || 'Diantar dingin.'); }
+    }
+    if (T.heroSub) set('[data-teks="heroSub"]', isi(T.heroSub));
+    if (T.tentangJudul) set('[data-teks="tentangJudul"]', T.tentangJudul);
+    if (T.tentang || T.namaTim || T.jumlahTim) set('[data-teks="tentang"]', isi(T.tentang || 'Code Caffeine dijalankan oleh {tim}, {jumlah} mahasiswa Teknik Informatika Universitas Muhammadiyah Purwokerto. Kami meracik sendiri setiap minuman di dapur kos di {lokasi}, lalu mengantarnya ke kampus.'));
+  })();
+
   /* ================= Waktu (selalu WIB, apa pun zona waktu HP) ================= */
   // Tanggal digeser +7 jam lalu dibaca dengan getUTC*.
   const nowWIB = () => new Date(Date.now() + 7 * 3600000);

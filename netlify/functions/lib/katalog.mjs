@@ -37,7 +37,7 @@ export async function hapusOverride() { await store('pengaturan').delete(KEY); c
 
 /* ---------------- validasi isian master admin ---------------- */
 const EDITABLE = ['whatsapp', 'whatsappAdmin', 'instagram', 'tiktok', 'statusManual', 'hariJual', 'preorder', 'serahTerima',
-  'slotSerahTerima', 'jadwalKhusus', 'pembayaran', 'qris', 'areaAntar', 'lokasiAmbil', 'menu'];
+  'slotSerahTerima', 'jadwalKhusus', 'pembayaran', 'qris', 'areaAntar', 'lokasiAmbil', 'menu', 'teks'];
 
 const JAM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const TGL = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -98,6 +98,16 @@ export function validasi(raw) {
   const payload = String(q.payload || '').replace(/[\r\n\t]/g, '').trim().slice(0, 512);
   if (payload && !qrisValid(payload)) return salah('Kode QRIS tidak valid. Salin ulang teks lengkap dari QR statis (diawali 000201).');
   c.qris = payload ? { aktif: q.aktif !== false, ...qrisInfo(payload), payload } : { aktif: false, nama: '', nmid: '', payload: '' };
+
+  // teks halaman web (kosong = tulisan bawaan). Nama kelompok & jumlah anggota juga dipakai kuis.
+  const t = raw.teks && typeof raw.teks === 'object' ? raw.teks : {};
+  c.teks = {};
+  for (const [k, max] of [['heroJudul1', 30], ['heroJudul2', 30], ['heroSub', 200], ['tentangJudul', 80], ['tentang', 400], ['namaTim', 30]]) { const v = teks(t[k], max); if (v) c.teks[k] = v; }
+  if (t.jumlahTim !== '' && t.jumlahTim != null) {
+    const j = Number(t.jumlahTim);
+    if (!Number.isInteger(j) || j < 1 || j > 12) return salah('Jumlah anggota harus angka 1 sampai 12.');
+    c.teks.jumlahTim = j;
+  }
 
   c.areaAntar = teks(raw.areaAntar, 80);
   c.lokasiAmbil = teks(raw.lokasiAmbil, 60) || 'Kembaran';

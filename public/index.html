@@ -61,8 +61,8 @@
       <p class="status glass" role="status" aria-live="polite">
         <span class="dot" aria-hidden="true"></span><span data-status-text>Memuat jadwal…</span>
       </p>
-      <h1 id="hero-title">Diracik pelan.<br>Diantar dingin.</h1>
-      <p class="hero-sub">Es kopi pre-order dari dapur kecil di Kembaran, diantar gratis ke kampus UMP dan kos sekitar. Mulai <span data-min-price>Rp7.000</span>.</p>
+      <h1 id="hero-title" data-teks-hero>Diracik pelan.<br>Diantar dingin.</h1>
+      <p class="hero-sub"><span data-teks="heroSub">Es kopi pre-order dari dapur kecil di <span data-isi="lokasi">Kembaran</span>, diantar gratis ke <span data-isi="area">kampus UMP dan kos sekitar</span>.</span> Mulai <span data-min-price>Rp7.000</span>.</p>
       <div class="hero-actions">
         <a class="btn btn-solid" href="#menu">Lihat menu</a>
         <a class="btn btn-glass glass" href="#cara-pesan" data-tur-mulai>Cara pesan</a>
@@ -184,7 +184,7 @@
           </li>
           <li>
             <h3>Terima dan bayar</h3>
-            <p>Diantar ke kampus atau kos tanpa ongkir, atau ambil sendiri di Kembaran. Bayar <span data-teks-qris>QRIS, </span>transfer, atau tunai.</p>
+            <p>Diantar ke kampus atau kos tanpa ongkir, atau ambil sendiri di <span data-isi="lokasi">Kembaran</span>. Bayar <span data-teks-qris>QRIS, </span>transfer, atau tunai.</p>
           </li>
         </ol>
         <p class="tur-ajak"><button type="button" class="btn btn-glass glass" data-tur-mulai>Tunjukkan caranya di layar</button></p>
@@ -215,7 +215,7 @@
           </li>
           <li>
             <h3>Rp0 ongkir</h3>
-            <p>Diantar ke kampus UMP dan kos sekitar. Mau ambil sendiri di Kembaran juga bisa.</p>
+            <p>Diantar ke <span data-isi="area">kampus UMP dan kos sekitar</span>. Mau ambil sendiri di <span data-isi="lokasi">Kembaran</span> juga bisa.</p>
           </li>
           <li>
             <h3>Mulai <span data-min-price>Rp7.000</span></h3>
@@ -229,8 +229,8 @@
     <section class="section" id="tentang" aria-labelledby="about-title">
       <div class="wrap">
         <div class="head">
-          <h2 id="about-title">Dari dapur kos, untuk teman sekampus.</h2>
-          <p>Code Caffeine dijalankan oleh Bytepreneur, enam mahasiswa Teknik Informatika Universitas Muhammadiyah Purwokerto. Kami meracik sendiri setiap minuman di dapur kos di Kembaran, lalu mengantarnya ke kampus.</p>
+          <h2 id="about-title" data-teks="tentangJudul">Dari dapur kos, untuk teman sekampus.</h2>
+          <p data-teks="tentang">Code Caffeine dijalankan oleh <span data-isi="tim">Bytepreneur</span>, enam mahasiswa Teknik Informatika Universitas Muhammadiyah Purwokerto. Kami meracik sendiri setiap minuman di dapur kos di <span data-isi="lokasi">Kembaran</span>, lalu mengantarnya ke kampus.</p>
         </div>
       </div>
     </section>
@@ -240,7 +240,7 @@
     <div class="wrap footer-inner">
       <a href="#top" class="brand"><img src="/assets/img/logo-ikon.svg" alt="" width="26" height="27">Code Caffeine</a>
       <ul class="social" data-social hidden></ul>
-      <p>Produksi dan titik ambil di Kembaran, Banyumas.<br>Kelompok Bytepreneur, Teknik Informatika UMP, 2026.</p>
+      <p>Produksi dan titik ambil di <span data-isi="lokasi">Kembaran</span>, Banyumas.<br>Kelompok <span data-isi="tim">Bytepreneur</span>, Teknik Informatika UMP, 2026.</p>
     </div>
   </footer>
 
@@ -292,7 +292,7 @@
             <span id="terima-label">Cara terima</span>
             <div class="seg" role="radiogroup" aria-labelledby="terima-label">
               <label><input type="radio" name="cara_terima" value="Diantar" checked><span>Diantar, gratis</span></label>
-              <label><input type="radio" name="cara_terima" value="Ambil sendiri"><span>Ambil di Kembaran</span></label>
+              <label><input type="radio" name="cara_terima" value="Ambil sendiri"><span>Ambil di <span data-isi="lokasi">Kembaran</span></span></label>
             </div>
           </div>
 

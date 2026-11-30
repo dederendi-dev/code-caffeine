@@ -7,6 +7,7 @@ import { imporForms, semuaWeb } from './lib/web.mjs';
 import { terapkan, LABEL } from './lib/alur.mjs';
 import { siapaAdmin } from './lib/adminkey.mjs';
 import { getConfig } from './lib/katalog.mjs';
+import { keuanganAdmin } from './lib/keuangan-api.mjs';
 
 export const config = { path: '/api/admin/*' };
 
@@ -51,6 +52,9 @@ export default async (req) => {
     const C = await getConfig();
     return json({ admin, pesanan: all, web, pembayaran: C.pembayaran, vapid: process.env.VAPID_PUBLIC_KEY || '' });
   }
+
+  // Rekap kelompok (pembukuan): semua anggota bisa melihat, hanya master admin yang bisa mengubah
+  if (req.method === 'GET' && aksi === 'keuangan') return keuanganAdmin(admin);
 
   if (req.method !== 'POST') return fail('Metode tidak didukung.', 405);
   const b = await body(req);

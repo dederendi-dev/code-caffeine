@@ -4,13 +4,15 @@
 import crypto from 'node:crypto';
 import { purgeCache } from '@netlify/functions';
 import { store, update } from './lib/store.mjs';
-import { json, fail, body, pemilikKunci } from './lib/util.mjs';
+import { json, fail, body, pemilikKunci, normalWA } from './lib/util.mjs';
+import { hitung as hitungPoin } from './lib/poin.mjs';
 import { imporForms } from './lib/web.mjs';
 import { daftarAdmin, linkBaru, aturAktif } from './lib/adminkey.mjs';
 import { hapusLanggananAdmin } from './lib/push.mjs';
 import { KEY, kedaluwarsa, hadiahTeks } from './lib/pesanan.mjs';
 import { bacaOverride, gabung, validasi, simpanConfig, hapusOverride } from './lib/katalog.mjs';
 import { urlKuis, KODE_UMUM, JUMLAH_SOAL, LULUS_MIN } from './lib/kuis.mjs';
+import { keuanganMasterGet, keuanganMasterPost } from './lib/keuangan-api.mjs';
 
 export const config = { path: '/api/master/*' };
 
@@ -36,6 +38,8 @@ export default async (req) => {
   if (!admin) return fail('Link master admin tidak valid.', 401);
   const t = new Date().toISOString();
 
+  if (req.method === 'GET' && aksi === 'siapa') return json({ admin });
+
   /* ---------- data pembeli ---------- */
   if (req.method === 'GET' && aksi === 'data') {
     const sw = store('web'), sc = store('challenge');
@@ -57,10 +61,38 @@ export default async (req) => {
 
   if (req.method === 'GET' && aksi === 'admin') return json({ admin, daftar: await daftarAdmin() });
 
+  /* ---------- pembukuan kelompok (pengganti Excel) ---------- */
+  if (req.method === 'GET' && ['keuangan', 'keuangan-riwayat', 'keuangan-versi'].includes(aksi)) return keuanganMasterGet(admin, url);
+
   /* ---------- kuis QR di cup: jawaban & umpan balik (untuk laporan) ---------- */
   if (req.method === 'GET' && aksi === 'kuis') {
     const jawab = (await semua(store('kuis'), 'jawab/')).sort((a, b) => Date.parse(b.t) - Date.parse(a.t));
     return json({ admin, jawab });
+  }
+
+  /* ---------- pelanggan: kartu stamp, voucher, kuis, dan pesanan per nomor WA ---------- */
+  if (req.method === 'GET' && aksi === 'pelanggan') {
+    const [web, ch, kuis] = await Promise.all([semua(store('web'), 'web/'), semua(store('challenge'), 'pesanan/'), semua(store('kuis'), 'jawab/')]);
+    const peta = new Map();
+    const ambil = wa => { if (!peta.has(wa)) peta.set(wa, { wa, web: [], challenge: [], kuis: [] }); return peta.get(wa); };
+    for (const p of web) { const wa = normalWA(p.wa); if (wa && !p.dihapus_at) ambil(wa).web.push(p); }
+    for (const p of ch) { const wa = normalWA(p.wa); if (wa && !p.dihapus_at) ambil(wa).challenge.push(p); }
+    for (const k of kuis) { const wa = normalWA(k.wa); if (wa && !k.dihapus_at) ambil(wa).kuis.push(k); }
+    const daftar = [...peta.values()].map(d => {
+      const h = hitungPoin(d);
+      const ps = [...d.web.map(p => ({ ...p, jenis: 'web' })), ...d.challenge.map(p => ({ ...p, jenis: 'challenge' }))].sort((a, b) => Date.parse(b.dibuat) - Date.parse(a.dibuat));
+      const aktif = ps.filter(p => (p.status || 'baru') !== 'batal' && p.status !== 'menunggu_bayar');
+      return {
+        wa: d.wa, nama: (ps[0] || {}).nama || (d.kuis[0] || {}).nama_pesanan || '', ...h,
+        pesanan: aktif.length, selesai: aktif.filter(p => p.diantar).length, belanja: aktif.reduce((a, p) => a + (Number(p.jenis === 'web' ? p.total : p.harga) || 0), 0),
+        terakhir: (ps[0] || {}).dibuat || (d.kuis[0] || {}).t || null,
+        kuis: d.kuis.map(k => ({ kode: k.kode, t: k.t, benar: k.benar, total: k.total, hadiah: k.hadiah })),
+        riwayat: ps.slice(0, 30).map(p => ({ kode: p.kode, jenis: p.jenis, t: p.dibuat, isi: p.jenis === 'web' ? p.pesanan : `${p.menuNama} (paket Challenge)`,
+          total: p.jenis === 'web' ? p.total : p.harga, batal: (p.status || 'baru') === 'batal' || p.status === 'menunggu_bayar', diantar: !!p.diantar,
+          tukar: !!p.tukar_stamp, voucher: !!p.pakai_voucher, skor: p.skor ?? null, tier: p.tier || null }))
+      };
+    }).sort((a, b) => Date.parse(b.terakhir || 0) - Date.parse(a.terakhir || 0));
+    return json({ admin, daftar });
   }
 
   /* ---------- stiker cup: pesanan + URL QR kuis bertanda tangan ---------- */
@@ -73,10 +105,14 @@ export default async (req) => {
       for (const i of p.items || []) { const u = i.ukuran || i.size; if (n[u] != null) n[u] += Number(i.qty) || 0; }
       return n;
     };
+    // satu baris per cup: ukuran + nama minuman (untuk dicetak di stiker)
+    const cupsWeb = p => (p.items || []).flatMap(i => Array.from({ length: Math.min(50, Number(i.qty) || 0) }, () => ({ u: i.ukuran || i.size, menu: i.nama })));
     const daftar = [
-      ...web.map(p => ({ kode: p.kode, jenis: 'web', nama: p.nama, untuk: p.untuk_hari, untuk_ms: p.untuk_ms || 0, dibuat: p.dibuat, isi: p.pesanan, cup: cupWeb(p), url: urlKuis(origin, /^W[A-Z0-9]{5}$/.test(p.kode || '') ? p.kode : KODE_UMUM) })),
+      ...web.map(p => ({ kode: p.kode, jenis: 'web', nama: p.nama, untuk: p.untuk_hari, untuk_ms: p.untuk_ms || 0, dibuat: p.dibuat, isi: p.pesanan, cup: cupWeb(p), cups: cupsWeb(p),
+        status: p.diantar ? 'selesai' : (p.pj || p.diterima_oleh) ? 'diproses' : 'baru', url: urlKuis(origin, /^W[A-Z0-9]{5}$/.test(p.kode || '') ? p.kode : KODE_UMUM) })),
       ...ch.map(p => ({ kode: p.kode, jenis: 'challenge', nama: p.nama, untuk: p.untuk, untuk_ms: p.untuk_ms || 0, dibuat: p.dibuat, isi: `${p.menuNama} (Challenge)`,
-        cup: p.tier === 'large' ? { S: 0, M: 0, L: 1 } : { S: 0, M: 1, L: 0 }, url: urlKuis(origin, p.kode) }))
+        cup: p.tier === 'large' ? { S: 0, M: 0, L: 1 } : { S: 0, M: 1, L: 0 }, cups: [{ u: p.tier === 'large' ? 'L' : 'M', menu: p.menuNama }],
+        status: p.diantar ? 'selesai' : 'diproses', url: urlKuis(origin, p.kode) }))
     ].sort((a, b) => (b.untuk_ms - a.untuk_ms) || Date.parse(a.dibuat) - Date.parse(b.dibuat));
     return json({ admin, daftar, umum: urlKuis(origin, KODE_UMUM), soal: JUMLAH_SOAL, lulus: LULUS_MIN });
   }
@@ -96,6 +132,8 @@ export default async (req) => {
   }
 
   const b = await body(req);
+
+  if (aksi === 'keuangan') return keuanganMasterPost(admin, b);
 
   /* ---------- tempat sampah ---------- */
   if (['hapus', 'pulihkan', 'hapus-permanen'].includes(aksi)) {

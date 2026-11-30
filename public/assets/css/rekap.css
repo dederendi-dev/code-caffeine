@@ -1,0 +1,96 @@
+/* Tampilan Rekap Kelompok (dipakai CC Admin dan master admin). Warna dari variabel halaman: --bg --bg2 --ink --ink2 --ink3 --line --line2 --soft */
+.rk { --card: color-mix(in srgb, var(--ink) 5%, var(--bg)); --calc: color-mix(in srgb, #6fa8dc 14%, transparent); --neg: var(--off, #e27d6a); --pos: #7ddc8e; }
+@media (prefers-color-scheme: light) { .rk { --card: #fffaf3; --calc: rgba(44, 105, 176, .08); --pos: #2b8546; } }
+.rk .num { font-variant-numeric: tabular-nums; }
+.rk .neg { color: var(--neg); }
+
+/* sub-tab: bisa digeser ke samping */
+.rk-tabs { position: sticky; top: var(--rk-top, 0px); z-index: 4; margin: 0 -16px; padding: 8px 16px; background: color-mix(in srgb, var(--bg) 94%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.rk-tabs [role="tablist"] { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 2px; }
+.rk-tabs [role="tablist"]::-webkit-scrollbar { display: none; }
+.rk-tabs button { flex: none; border: 1px solid var(--line2); background: transparent; color: var(--ink2); padding: 8px 14px; border-radius: 999px; font-weight: 600; font-size: 14px; white-space: nowrap; }
+.rk-tabs button[aria-selected="true"] { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+.rk-upd { color: var(--ink3); font-size: 12.5px; margin: 6px 0 0; }
+.rk { display: block; min-width: 0; }
+.rk-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 12px; }
+
+/* kartu */
+.rk-card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; min-width: 0; }
+.rk-card.warn { border-color: color-mix(in srgb, var(--cek, #f2b46c) 55%, transparent); background: color-mix(in srgb, var(--cek, #f2b46c) 9%, var(--card)); }
+.rk-card-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.rk-card-h h3 { font: 700 17px/1.25 var(--f-head); margin: 0; }
+.rk-ket { color: var(--ink2); font-size: 13.5px; margin: 6px 0 0; line-height: 1.45; }
+.rk-ket a, .rk-stat a { color: inherit; }
+.rk-card > .rk-grid, .rk-card > .xl-wrap, .rk-card > .rk-list, .rk-card > .rk-orang-list, .rk-card > .rk-cek, .rk-card > .rk-log, .rk-card > .rk-filter, .rk-card > .rk-kosong, .rk-card > .rk-stat.utama { margin-top: 14px; }
+
+/* angka */
+.rk-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 640px) { .rk-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.rk-stat { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 14px; background: var(--soft); min-width: 0; }
+.rk-stat-l { font-size: 13px; color: var(--ink2); font-weight: 600; }
+.rk-stat b { font: 700 19px/1.2 var(--f-head); overflow-wrap: anywhere; }
+.rk-rumus { font-size: 12px; color: var(--ink3); line-height: 1.35; }
+.rk-stat.utama { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; padding: 14px 16px; background: color-mix(in srgb, var(--btn) 12%, transparent); border: 1px solid color-mix(in srgb, var(--btn) 22%, transparent); }
+.rk-stat.utama .rk-stat-l { font-size: 15px; color: var(--ink); }
+.rk-stat.utama b { font-size: 24px; }
+.rk-stat.utama .rk-rumus { flex-basis: 100%; }
+
+/* tabel ala Excel */
+.xl-wrap { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg2); }
+.xl-wrap.geser::after { content: "Geser ke samping untuk kolom lain →"; position: sticky; left: 0; display: block; padding: 6px 10px; font-size: 12px; color: var(--ink3); border-top: 1px solid var(--line); }
+.xl { border-collapse: collapse; width: 100%; font-size: 14px; }
+.xl th, .xl td { padding: 10px 12px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.xl th { position: sticky; top: 0; background: color-mix(in srgb, var(--ink) 9%, var(--bg2)); font-weight: 700; font-size: 13px; color: var(--ink); border-bottom: 1px solid var(--line2); }
+.xl tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--ink) 2.5%, transparent); }
+.xl td.calc, .xl th.calc { background: var(--calc) !important; }
+.xl .n { text-align: right; font-variant-numeric: tabular-nums; }
+.xl td.wrap { white-space: normal; min-width: 180px; }
+@media (max-width: 480px) { .xl th, .xl td { padding: 9px 10px; font-size: 13.5px; } .xl th { font-size: 12.5px; } }
+.xl td.muted { color: var(--ink2); font-size: 13px; }
+.xl tr.klik { cursor: pointer; }
+.xl tr.klik:hover td, .xl tr.klik:focus td { background: color-mix(in srgb, var(--focus, #f2b46c) 14%, transparent) !important; }
+.xl tr.klik:focus { outline: none; }
+.xl tr.tot td { font-weight: 700; border-top: 2px solid var(--line2); border-bottom: 0; background: color-mix(in srgb, var(--ink) 6%, var(--bg2)); }
+.tag-belum { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--cek, #f2b46c); background: color-mix(in srgb, var(--cek, #f2b46c) 16%, transparent); }
+.rk-legend { display: flex; align-items: center; gap: 8px; color: var(--ink3); font-size: 12.5px; margin: 10px 0 0; }
+.calc-box { width: 14px; height: 14px; border-radius: 4px; background: var(--calc); border: 1px solid var(--line2); flex: none; }
+.rk-filter { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink2); }
+.rk-filter select { height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line2); background: var(--soft); color: var(--ink); font: inherit; }
+.rk-kosong { color: var(--ink3); font-size: 14px; padding: 14px; border: 1px dashed var(--line2); border-radius: 12px; margin: 0; }
+.rk-kecil { font-size: 12.5px; color: var(--ink3); margin: 2px 0 0; }
+
+/* daftar */
+.rk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rk-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border-radius: 14px; background: var(--soft); }
+.rk-list li > span:first-child { min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14.5px; }
+.rk-list small { font-size: 12.5px; color: var(--ink3); }
+.rk-list li.klik { cursor: pointer; }
+.rk-pes-a { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; }
+.rk-pes-a .row { display: flex; gap: 6px; }
+.rk-sum-line { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 6%, transparent); font-size: 14px; }
+.rk-sum-line b { font: 700 16px/1.2 var(--f-head); white-space: nowrap; }
+.rk-det { margin-top: 12px; }
+.rk-det summary { cursor: pointer; color: var(--ink2); font-size: 14px; font-weight: 600; }
+.rk-det .rk-list { margin-top: 10px; }
+
+/* posisi uang */
+.rk-orang-list { display: grid; gap: 10px; }
+@media (min-width: 640px) { .rk-orang-list { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }
+.rk-orang { padding: 14px; border-radius: 14px; background: var(--soft); }
+.rk-orang-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.rk-orang-h h4 { margin: 0; font: 650 16px/1.3 var(--f-head); }
+.rk-orang-h b { font: 700 20px/1.2 var(--f-head); }
+.rk-hitung { margin-top: 10px; padding: 10px 12px; border-radius: 12px; font-size: 13.5px; }
+.rk-hitung p { margin: 0; }
+.rk-hitung p + p { margin-top: 2px; }
+.rk-hitung.ok { background: color-mix(in srgb, var(--pos) 13%, transparent); }
+.rk-hitung.beda { background: color-mix(in srgb, var(--cek, #f2b46c) 15%, transparent); }
+
+/* cek & log */
+.rk-cek { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.rk-cek li { display: flex; gap: 10px; align-items: flex-start; }
+.rk-cek li span { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: var(--bg); background: var(--pos); }
+.rk-cek li.no span { background: var(--neg); }
+.rk-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rk-log li { padding: 10px 12px; border-radius: 12px; background: var(--soft); }
+.rk-log p { margin: 2px 0 0; font-size: 14px; }

@@ -89,11 +89,28 @@ Lolos = benar semua (`LULUS_MIN`) → +1 cap ke nomor WA penjawab. Jatah: 1 jawa
 sekali per pesanan; stiker tanpa nama memakai kuis umum (satu nomor sekali). Jawaban (beserta kuncinya) disimpan di
 store Blobs `kuis`, rekapnya di tab **Kuis** master admin (unduh CSV untuk laporan).
 
-### Stiker cup (`/master/stiker.html`)
-Dari master admin → **Cetak stiker cup**. Pilih hari jual; satu stiker per cup sesuai ukuran di pesanan, nama pembeli
-tercetak (bisa diubah sebelum cetak), QR khusus pesanan itu. Bisa tambah stiker tanpa nama (bar nama ditulis tangan).
-Ukuran: Small 58 × 40 mm (mendatar, cup 12 oz oval), Medium 48 × 66 mm, Large 52 × 76 mm. Cetak A4 skala 100%;
-garis kalibrasi 5 cm ada di lembar. Pratinjau desain tanpa data: `/master/stiker.html?contoh`.
+### Stiker cup (master admin → Cetak stiker cup)
+Pilih hari jual, centang pesanan atau cup yang mau dicetak; satu stiker per cup dengan nama pembeli, **nama minuman**,
+ukuran, dan QR khusus pesanan itu. Stiker digambar di kanvas dengan ukuran milimeter yang tepat lalu diunduh sebagai
+**PDF A4 300 dpi** langsung dari HP/laptop (`public/master/js/stiker.js`). Small 58 × 40 mm (mendatar), Medium 48 × 66 mm,
+Large 52 × 76 mm, sudut tajam. Cetak skala 100%; garis kalibrasi 5 cm ada di setiap halaman. `/master/stiker.html` lama
+mengarah ke halaman ini.
+
+### Poster PO (master admin → Poster PO)
+Poster terisi otomatis dari pengaturan yang berlaku (tanggal & jam PO, jam antar, menu, harga, foto, QR web).
+Format Feed 4:5, Story 9:16, dan A4 (PDF siap cetak), plus caption siap salin.
+
+### Rekap Kelompok (pembukuan, pengganti Excel)
+Data Excel Data Kewirausahaan dipindah ke web (store Blobs `keuangan`, kunci `buku`): iuran, tagihan iuran, menu & HPP,
+pengeluaran, penjualan, pindah uang, hitungan uang nyata. Rumus sama dengan Excel (`netlify/functions/lib/keuangan.mjs`):
+Total = Jumlah × Harga, HPP = Jumlah × HPP satuan, Laba Kotor = Pendapatan − HPP, Biaya Operasional = Peralatan + Operasional,
+Saldo Kas = Modal + Penjualan − Pengeluaran (tanpa kategori Sistem) ± pindah dana; Netlify (iuran Netlify & kategori Sistem)
+dipisah. **Posisi uang** menghitung uang ada di siapa dari kolom "Uang di", plus daftar pembeli yang belum bayar.
+- Master admin: tambah/ubah/hapus, catat pesanan web yang sudah selesai dengan sekali ketuk, riwayat perubahan, dan
+  pulihkan versi lama (setiap perubahan menyimpan versi sebelumnya di `riwayat/...`). Unduh semua data sebagai CSV.
+- CC Admin: menu **Rekap Kelompok**, hanya lihat (`GET /api/admin/keuangan`). Hanya API master yang bisa menulis.
+- Data awal dari Excel ada di `lib/keuangan-awal.mjs`, terenkripsi AES-256-GCM dengan kunci turunan `KUIS_SECRET`
+  (repo publik). Kalau kunci tidak cocok, buku tidak dibuat (tidak ada buku kosong yang menimpa).
 
 ### Link CC Admin tanpa deploy
 Tab **Admin** di master admin: buat link baru (link lama langsung mati), cabut akses (notifikasi HP-nya ikut berhenti),
@@ -105,18 +122,20 @@ aktifkan lagi, atau tambah admin. Disimpan di Blobs (`pengaturan/admin`, hanya h
 
 ### Master admin (`/master/`), khusus pemilik
 Link `https://codecaffeine-ump.netlify.app/master/#k=<kunci>` (env `MASTER_KEYS`, format sama dengan `ADMIN_KEYS`).
-- **Pesanan:** semua data pembeli (web + Challenge), filter, unduh CSV (pemisah titik koma untuk Excel).
-- **Sampah:** data yang dihapus tidak tampil di CC Admin; bisa dipulihkan atau dihapus permanen.
-- **Menu:** nama, deskripsi, harga S/M/L, foto (dipangkas & dikecilkan otomatis; pakai PNG latar transparan),
-  tampil/sembunyi, habis, menu andalan, urutan, tambah/hapus menu.
-- **Kuis:** jawaban kuis QR di cup, nilai rasa, hal yang perlu ditingkatkan, saran, tingkat benar per soal, CSV.
-- **Pengaturan:** pengumuman di web, hari jual khusus, jadwal rutin, tujuan transfer, QRIS, kontak.
+Beranda berisi semua fitur sebagai ubin, setiap halaman punya kotak "Cara pakai", dan ada halaman Panduan.
+- **Pesanan** (+ Sampah), **Jadwal jualan** (tambah hari jual, Tutup PO sekarang), **Cetak stiker cup**, **Poster PO**.
+- **Rekap keuangan** (lihat di atas).
+- **Kuis & umpan balik**: per orang (benar/salah tiap soal, jawaban & kunci, cap), ringkasan, saran, CSV.
+- **Pelanggan & kartu stamp**: cap, voucher, kuis, dan pesanan per nomor WA.
+- **Menu & harga**, **Pembayaran & QRIS**, **Kontak, lokasi & pengumuman**, **Teks halaman web** (judul, kalimat pembuka,
+  bagian Tentang, nama & jumlah anggota yang juga dipakai kuis), **Link CC Admin anggota**.
+Kode halaman: `public/master/index.html` (kerangka & gaya) dan `public/master/js/*.js` (satu file per bagian).
 
 Perubahan menu/pengaturan disimpan di Netlify Blobs (store `pengaturan`) dan menimpa `config.js`.
 `/assets/js/config.js` disajikan fungsi `config` (cache CDN 60 detik, dibersihkan saat disimpan), jadi web dan server
 selalu memakai harga yang sama. "Kembalikan ke bawaan" kembali ke isi file.
 
-Penyimpanan Netlify Blobs: `challenge` (paket Challenge), `web` (pesanan web), `pengaturan`, `foto`, `langganan` (notifikasi), `kuis` (jawaban kuis cup).
+Penyimpanan Netlify Blobs: `challenge` (paket Challenge), `web` (pesanan web), `pengaturan`, `foto`, `langganan` (notifikasi), `kuis` (jawaban kuis cup), `keuangan` (pembukuan + versi lama).
 Env `IMPOR_FORMS` (opsional) berisi pesanan lama dari Netlify Forms yang diimpor sekali ke store `web`.
 
 ### Uji lokal
