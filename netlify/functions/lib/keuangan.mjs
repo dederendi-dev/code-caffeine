@@ -69,7 +69,7 @@ export function bukuKosong() {
   return {
     v: 1, rev: 0, diubah_at: null, diubah_oleh: null,
     pengaturan: { pemegang: [{ id: 'kas', nama: 'Bendahara' }], anggota: [], penerimaQris: 'kas', catatSejak: '' },
-    iuran: [], tagihan: [], menu: [], pengeluaran: [], penjualan: [], pindah: [], hitungKas: [], abaikan: [], log: []
+    iuran: [], tagihan: [], menu: [], pengeluaran: [], penjualan: [], pindah: [], hitungKas: [], abaikan: [], aturPesanan: {}, log: []
   };
 }
 
@@ -201,8 +201,9 @@ const jum = (arr, f) => arr.reduce((a, x) => a + (Number(f(x)) || 0), 0);
 const bulanDari = t => t.slice(0, 7);
 const namaBulan = ym => `${BULAN[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}`;
 
-export function hitung(b, { sampai } = {}) {
+export function hitung(b, { sampai, pesanan } = {}) {
   const ok = r => !sampai || r.tanggal <= sampai;
+  const oto = penjualanOtomatis(b, pesanan);
   const pem = b.pengaturan.pemegang;
   const namaPem = id => id === BELUM ? 'Belum dibayar' : (pem.find(p => p.id === id) || {}).nama || '(tidak diketahui)';
 
@@ -210,7 +211,9 @@ export function hitung(b, { sampai } = {}) {
   const tagihan = b.tagihan.map((r, i) => ({ ...r, no: i + 1 }));
   const menu = b.menu.map(r => ({ ...r, untung: r.harga - r.hpp }));
   const pengeluaran = b.pengeluaran.filter(ok).map((r, i) => ({ ...r, no: i + 1, uangDariNama: namaPem(r.uangDari) }));
-  const penjualan = b.penjualan.filter(ok).map((r, i) => {
+  // baris manual + baris otomatis dari pesanan, urut tanggal (urutan masuk dipertahankan untuk tanggal yang sama)
+  const semuaJual = [...b.penjualan, ...oto.rows].map((r, i) => ({ r, i })).sort((x, y) => x.r.tanggal.localeCompare(y.r.tanggal) || x.i - y.i).map(x => x.r);
+  const penjualan = semuaJual.filter(ok).map((r, i) => {
     const total = r.jumlah * r.harga, hpp = r.jumlah * r.hppSatuan;
     return { ...r, no: i + 1, total, hpp, laba: total - hpp, uangDiNama: namaPem(r.uangDi) };
   });
@@ -302,10 +305,10 @@ export function hitung(b, { sampai } = {}) {
     tagihan: { rows: tagihan, total: tagihanModal + tagihanNetlify, modal: tagihanModal, netlify: tagihanNetlify },
     menu: { rows: menu },
     pengeluaran: { rows: pengeluaran, total: totalPengeluaranSemua, tanpaSistem: pengeluaranKas, perKategori },
-    penjualan: { rows: penjualan, ...jual, perMenu },
+    penjualan: { rows: penjualan, ...jual, perMenu, otomatis: oto.info, diabaikan: oto.diabaikan },
     pindah: { rows: pindah },
     rekap, netlify, perTanggal, perBulan, totalTanggal,
-    posisi, belumDibayar: { total: piutang, rows: belumDibayar.map(r => ({ id: r.id, no: r.no, tanggal: r.tanggal, pembeli: r.pembeli, menu: r.menu, ukuran: r.ukuran, jumlah: r.jumlah, total: r.total, kode: r.kode })) },
+    posisi, belumDibayar: { total: piutang, rows: belumDibayar.map(r => ({ id: r.id, no: r.no, tanggal: r.tanggal, pembeli: r.pembeli, menu: r.menu, ukuran: r.ukuran, jumlah: r.jumlah, total: r.total, kode: r.kode, otomatis: !!r.otomatis })) },
     hitungKas: b.hitungKas.map(h => ({ ...h, pemegangNama: namaPem(h.pemegang) })).sort((a, c) => c.tanggal.localeCompare(a.tanggal)),
     cek,
     log: (b.log || []).slice(-60).reverse()
@@ -318,13 +321,16 @@ export function hitung(b, { sampai } = {}) {
 export function barisDariPesanan(p, b, { tanggal, penjual, uangDi } = {}) {
   const web = p.jenis === 'web';
   const cariMenu = (webId, ukuran) => b.menu.find(m => m.webId === webId && m.ukuran === ukuran);
-  const lunas = web ? !!p.lunas : ['lunas', 'main', 'selesai'].includes(p.status);
+  const lunas = lunasPesanan(p);
   const bayar = web ? p.bayar : (p.bayar_ke && p.bayar_ke.jenis === 'QRIS' ? 'QRIS' : 'Transfer');
-  const defUang = !lunas ? BELUM : bayar === 'Tunai'
-    ? ((b.pengaturan.pemegang.find(x => x.nama.toLowerCase().split(/[\s(]/)[0] === String(p.pj || '').toLowerCase()) || {}).id || b.pengaturan.penerimaQris)
-    : b.pengaturan.penerimaQris;
+  // tunai: uangnya dipegang admin yang menandai lunas (kalau tidak ada, penanggung jawab)
+  const penerimaTunai = bayar === 'Tunai' ? (p.lunas_oleh || p.pj || p.diterima_oleh || '') : '';
+  const cocokPem = nama => (b.pengaturan.pemegang.find(x => x.nama.toLowerCase().split(/[\s(]/)[0] === String(nama || '').toLowerCase().split(/\s/)[0]) || {}).id;
+  const tunaiDikenal = bayar === 'Tunai' ? cocokPem(penerimaTunai) : null;
+  const defUang = !lunas ? BELUM : bayar === 'Tunai' ? (tunaiDikenal || b.pengaturan.penerimaQris) : b.pengaturan.penerimaQris;
   const tgl = tanggal || (p.diantar_at ? tglWIB(Date.parse(p.diantar_at)) : p.untuk_ms ? new Date(p.untuk_ms).toISOString().slice(0, 10) : tglWIB(Date.parse(p.dibuat)));
-  const dasar = { tanggal: tgl, penjual: penjual != null ? penjual : (p.pj || p.diterima_oleh || ''), pembeli: p.nama || '', uangDi: uangDi || defUang, kode: p.kode };
+  // uangDi pilihan master hanya berlaku kalau pesanan sudah lunas; belum lunas selalu "Belum dibayar"
+  const dasar = { tanggal: tgl, penjual: penjual ? penjual : (p.pj || p.diterima_oleh || p.lunas_oleh || ''), pembeli: p.nama || '', uangDi: lunas ? (uangDi && uangDi !== BELUM ? uangDi : defUang) : BELUM, kode: p.kode };
   const rows = [], salah = [];
   const tambah = (webId, nama, uk, qty, harga, catatan) => {
     const m = cariMenu(webId, uk);
@@ -349,8 +355,49 @@ export function barisDariPesanan(p, b, { tanggal, penjual, uangDi } = {}) {
   const totalBaris = jum(rows, r => r.jumlah * r.harga);
   const totalPesanan = web ? p.total : p.harga;
   if (!salah.length && totalBaris !== totalPesanan) salah.push(`Total baris ${rp(totalBaris)} beda dengan total pesanan ${rp(totalPesanan)}. Catat manual.`);
-  return { rows, salah, lunas, bayar, defUang };
+  return { rows, salah, lunas, bayar, defUang, penerimaTunai, tunaiBukanPemegang: lunas && bayar === 'Tunai' && !tunaiDikenal };
 }
+
+export const lunasPesanan = p => p.jenis === 'web' ? !!p.lunas : ['lunas', 'main', 'selesai'].includes(p.status);
+export const hariJualPesanan = p => p.untuk_ms ? new Date(p.untuk_ms).toISOString().slice(0, 10) : tglWIB(Date.parse(p.dibuat));
+
+// Penjualan otomatis dari pesanan web & paket Challenge: dihitung langsung dari data pesanan setiap kali rekap dibuka,
+// jadi selalu sama dengan status di CC Admin. Masuk kalau sudah lunas ATAU sudah selesai diantar; batal/dihapus tidak dihitung.
+// Tidak dihitung juga: hari jual sebelum "catatSejak" (sudah ada di data Excel), pesanan yang diabaikan master,
+// dan pesanan yang sudah dicatat manual dengan kode yang sama.
+export function penjualanOtomatis(b, pesanan) {
+  const sejak = b.pengaturan.catatSejak || '';
+  const manual = new Set(b.penjualan.filter(r => r.kode).map(r => r.kode));
+  const abaikan = new Set(b.abaikan || []);
+  const atur = b.aturPesanan || {};
+  const rows = [], info = [], diabaikan = [];
+  for (const p of pesanan || []) {
+    if (p.dihapus_at || (p.status || 'baru') === 'batal' || p.status === 'menunggu_bayar') continue;
+    if (manual.has(p.kode) || (sejak && hariJualPesanan(p) < sejak)) continue;
+    const lunas = lunasPesanan(p);
+    if (!lunas && !p.diantar) continue;
+    const o = atur[p.kode] || {};
+    const pr = barisDariPesanan(p, b, { tanggal: o.tanggal || undefined, penjual: o.penjual || undefined, uangDi: o.uangDi || undefined });
+    const ringkas = { kode: p.kode, jenis: p.jenis, nama: p.nama, isi: p.jenis === 'web' ? p.pesanan : `${p.menuNama} (paket Challenge)`,
+      total: p.jenis === 'web' ? p.total : p.harga, lunas, diantar: !!p.diantar, bayar: pr.bayar, penerimaTunai: pr.penerimaTunai,
+      tanggal: pr.rows[0] ? pr.rows[0].tanggal : hariJualPesanan(p), uangDi: pr.rows[0] ? pr.rows[0].uangDi : pr.defUang, penjual: pr.rows[0] ? pr.rows[0].penjual : '',
+      atur: o, salah: pr.salah, tunaiBukanPemegang: pr.tunaiBukanPemegang && !o.uangDi };
+    if (abaikan.has(p.kode)) { diabaikan.push(ringkas); continue; }
+    info.push(ringkas);
+    if (pr.salah.length) continue;
+    pr.rows.forEach((r, i) => rows.push({ ...r, id: `auto-${p.kode}-${i}`, otomatis: true }));
+  }
+  return { rows, info, diabaikan };
+}
+
+export function validasiAturPesanan(raw, b) {
+  const r = raw || {}, out = {};
+  if (r.tanggal) { if (!tglValid(r.tanggal)) return { error: 'Tanggal tidak valid.' }; out.tanggal = r.tanggal; }
+  if (r.penjual) out.penjual = teks(r.penjual, 40);
+  if (r.uangDi) { if (!b.pengaturan.pemegang.some(p => p.id === r.uangDi)) return { error: 'Pilih uangnya ada di siapa.' }; out.uangDi = r.uangDi; }
+  return { data: out };
+}
+
 
 /* ---------------- simpan dengan aman ---------------- */
 // Satu perubahan: baca versi terbaru, cek rev sama dengan yang dilihat master, terapkan, simpan (atomik),

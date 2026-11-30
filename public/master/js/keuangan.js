@@ -125,6 +125,7 @@
   };
   function bukaForm(tabel, id) {
     if (tabel === 'menu') return bukaMenu(id);
+    if (tabel === 'penjualan' && String(id || '').startsWith('auto-')) return bukaOtomatis(String(id).replace(/^auto-/, '').replace(/-\d+$/, ''));
     const F = FORM[tabel]; if (!F) return;
     const r = id ? cari(tabel === 'hitungKas' ? 'hitungKas' : tabel, id) : null;
     if (id && !r) return toast('Baris ini sudah tidak ada. Muat ulang.');
@@ -160,7 +161,7 @@
       ${K().UKURAN.map(uk => `<div class="grid3" style="align-items:center"><b>${uk}</b>${field({ n: 'harga_' + uk, l: '', t: 'rp', v: get(uk).harga })}${field({ n: 'hpp_' + uk, l: '', t: 'rp', v: get(uk).hpp })}</div>`).join('')}
       <p class="hitungan" data-untung></p>
       ${nama ? `<label class="cek" data-terapkan hidden><input type="checkbox" name="terapkan"> Perbarui juga baris penjualan lama yang masih memakai harga/HPP lama</label>
-      <p class="muted" style="font-size:13px">${jualPakai} baris penjualan memakai menu ini. Kalau nama diganti, namanya ikut berganti di penjualan. Harga/HPP penjualan lama tetap, kecuali kotak di atas dicentang.</p>` : ''}`;
+      <p class="muted" style="font-size:13px">${jualPakai} baris penjualan memakai menu ini. Kalau nama diganti, namanya ikut berganti di penjualan. Penjualan manual lama tetap memakai harga/HPP lamanya, kecuali kotak di atas dicentang. Penjualan otomatis dari pesanan web selalu memakai HPP terbaru di tabel ini (seperti rumus Excel).</p>` : ''}`;
     lembar({
       judul: nama ? 'Ubah ' + nama : 'Tambah menu & HPP', isi,
       saatBuka: el => {
@@ -191,30 +192,9 @@
   /* ---------- aksi khusus ---------- */
   async function aksi(a, ds) {
     const P = D.pesanan;
-    if (a === 'catat') {
-      const p = P.belum[Number(ds.i)]; if (!p) return;
-      const penjual = unik([...H().pengaturan.anggota.map(namaDepan), ...H().penjualan.rows.map(x => x.penjual)]);
-      lembar({
-        judul: `Catat penjualan ${p.nama}`,
-        isi: `<p class="hitungan">${esc(p.isi)} · ${esc(p.kode)}<br>${p.lunas ? 'Lunas lewat ' + esc(p.bayar) : '<b>Belum bayar</b>'}${p.pj ? ' · ditangani ' + esc(p.pj) : ''}</p>
-          <div class="xl-wrap"><table class="xl"><thead><tr><th>Menu</th><th>Ukuran</th><th class="n">Jumlah</th><th class="n">Harga</th><th class="n calc">Total</th><th class="n calc">HPP</th></tr></thead><tbody>
-          ${p.rows.map(r => `<tr><td>${esc(r.menu)}${r.catatan ? `<br><small class="muted">${esc(r.catatan)}</small>` : ''}</td><td>${esc(r.ukuran)}</td><td class="n">${r.jumlah}</td><td class="n">${rupiah(r.harga)}</td><td class="n calc">${rupiah(r.jumlah * r.harga)}</td><td class="n calc">${rupiah(r.jumlah * r.hppSatuan)}</td></tr>`).join('')}
-          <tr class="tot"><td>Total</td><td></td><td class="n">${p.rows.reduce((a2, r) => a2 + r.jumlah, 0)}</td><td></td><td class="n calc">${rupiah(p.rows.reduce((a2, r) => a2 + r.jumlah * r.harga, 0))}</td><td class="n calc">${rupiah(p.rows.reduce((a2, r) => a2 + r.jumlah * r.hppSatuan, 0))}</td></tr></tbody></table></div>
-          <div class="grid2">${field({ n: 'tanggal', l: 'Tanggal penjualan', t: 'date', v: p.tanggal, ket: 'Hari diserahkan' })}${field({ n: 'penjual', l: 'Penjual', v: p.pj, list: 'dl-penjual', max: 40 })}</div>
-          ${field({ n: 'uangDi', l: 'Uangnya ada di', t: 'select', o: pemOpsi(true), v: p.uangDi, ket: p.lunas ? (p.bayar === 'Tunai' ? 'Tunai: pilih orang yang menerima uangnya.' : 'QRIS/transfer masuk ke DANA penerima.') : 'Belum bayar: nanti ganti setelah dibayar.' })}
-          ${datalist('dl-penjual', penjual)}`,
-        tombol: [{ label: 'Batal', cls: 'ghost' }, { label: 'Catat ke penjualan', proses: 'Menyimpan…', aksi: async el => {
-          const f = bacaForm(el);
-          await kirim({ aksi: 'catat-pesanan', kode: p.kode, tanggal: f.tanggal, penjual: f.penjual, uangDi: f.uangDi });
-          toast(`Penjualan ${p.nama} tercatat.`);
-        } }]
-      });
-      return;
-    }
-    if (a === 'abaikan' || a === 'batal-abaikan') {
-      const p = (a === 'abaikan' ? P.belum : P.diabaikan)[Number(ds.i)]; if (!p) return;
-      if (a === 'abaikan' && !(await tanya('Abaikan pesanan ini?', `Pesanan ${esc(p.kode)} (${esc(p.nama)}) tidak dicatat ke penjualan dan disembunyikan dari daftar. Pakai untuk pesanan uji atau yang sudah dicatat manual. Bisa dikembalikan.`, 'Ya, abaikan'))) return;
-      try { await kirim({ aksi: a === 'abaikan' ? 'abaikan-pesanan' : 'batal-abaikan', kode: p.kode }); toast(a === 'abaikan' ? 'Pesanan diabaikan.' : 'Pesanan dikembalikan ke daftar.'); } catch (err) { MA.gagal(err); }
+    if (a === 'atur') return bukaOtomatis(ds.kode);
+    if (a === 'batal-abaikan') {
+      try { await kirim({ aksi: 'batal-abaikan', kode: ds.kode }); toast('Pesanan dihitung lagi di penjualan.'); } catch (err) { MA.gagal(err); }
       return;
     }
     if (a === 'tandai-dibayar') {
@@ -235,6 +215,42 @@
         tombol: [{ label: 'Batal', cls: 'ghost' }, { label: 'Simpan', proses: 'Menyimpan…', aksi: async el => { const f = bacaForm(el); await kirim({ aksi: 'lunasi-tagihan', id: t.id, tanggal: f.tanggal, uangDi: f.uangDi }); toast('Iuran tercatat lunas.'); } }]
       });
     }
+  }
+
+  /* ---------- penjualan otomatis dari pesanan web ---------- */
+  function bukaOtomatis(kode) {
+    const o = (H().penjualan.otomatis || []).find(x => x.kode === kode);
+    if (!o) return toast('Pesanan ini sudah tidak masuk penjualan otomatis. Muat ulang.');
+    const rows = H().penjualan.rows.filter(r => r.otomatis && r.kode === kode);
+    const penjual = unik([...H().pengaturan.anggota.map(namaDepan), ...H().penjualan.rows.map(x => x.penjual)]);
+    const status = `${o.lunas ? 'Lunas lewat ' + esc(o.bayar) : '<b>Belum bayar</b>'} · ${o.diantar ? 'selesai diantar' : 'belum diantar'}`;
+    lembar({
+      judul: `Penjualan ${o.nama}`,
+      isi: `<p class="hitungan">${esc(o.isi)} · ${esc(o.kode)}<br>${status}${o.bayar === 'Tunai' && o.penerimaTunai ? ' · uang diterima ' + esc(o.penerimaTunai) : ''}</p>
+        ${rows.length ? `<div class="xl-wrap"><table class="xl"><thead><tr><th>Menu</th><th>Ukuran</th><th class="n">Jumlah</th><th class="n">Harga</th><th class="n calc">Total</th><th class="n calc">HPP</th></tr></thead><tbody>
+        ${rows.map(r => `<tr><td>${esc(r.menu)}${r.catatan ? `<br><small class="muted">${esc(r.catatan)}</small>` : ''}</td><td>${esc(r.ukuran)}</td><td class="n">${r.jumlah}</td><td class="n">${rupiah(r.harga)}</td><td class="n calc">${rupiah(r.total)}</td><td class="n calc">${rupiah(r.hpp)}</td></tr>`).join('')}
+        </tbody></table></div>` : `<p class="galat">${esc(o.salah[0] || 'Belum bisa dihitung.')}</p>`}
+        <p class="muted" style="font-size:13px">Menu, jumlah, dan harga mengikuti pesanan. Status lunas dan selesai diubah dari CC Admin.</p>
+        <div class="grid2">${field({ n: 'tanggal', l: 'Tanggal penjualan', t: 'date', v: o.tanggal })}${field({ n: 'penjual', l: 'Penjual', v: o.penjual, list: 'dl-penjual', max: 40 })}</div>
+        ${o.lunas ? field({ n: 'uangDi', l: 'Uangnya ada di', t: 'select', o: o.tunaiBukanPemegang ? [['', 'Pilih yang memegang uangnya'], ...pemOpsi(false)] : pemOpsi(false), v: o.tunaiBukanPemegang ? '' : o.uangDi, ket: o.bayar === 'Tunai' ? 'Tunai: pilih orang yang sekarang memegang uangnya.' : 'QRIS/transfer otomatis ke penerima QRIS di Pengaturan keuangan.' })
+          : '<p class="peringatan">Belum lunas, jadi tercatat "Belum dibayar". Begitu ditandai lunas di CC Admin, uangnya otomatis pindah.</p>'}
+        ${datalist('dl-penjual', penjual)}`,
+      kiri: [{ label: 'Jangan dihitung', cls: 'warn', aksi: async () => {
+        const ok = await tanya('Jangan hitung pesanan ini?', `Pesanan ${esc(o.kode)} (${esc(o.nama)}) dikeluarkan dari penjualan. Pakai untuk pesanan uji atau yang sudah dicatat manual. Bisa dihitung lagi dari bagian "Pesanan yang tidak dihitung".`, 'Ya, jangan hitung');
+        if (!ok) { bukaOtomatis(kode); return false; }
+        try { await kirim({ aksi: 'abaikan-pesanan', kode }); toast('Pesanan tidak dihitung lagi.'); } catch (err) { MA.gagal(err); }
+      } }],
+      tombol: [...(Object.keys(o.atur || {}).length ? [{ label: 'Kembalikan otomatis', cls: 'ghost', proses: 'Menyimpan…', aksi: async () => { await kirim({ aksi: 'atur-pesanan', kode, data: {} }); toast('Kembali otomatis penuh.'); } }] : []),
+        { label: 'Batal', cls: 'ghost' }, { label: 'Simpan', proses: 'Menyimpan…', aksi: async el => {
+          const f = bacaForm(el), data = { ...(o.atur || {}) };
+          if (o.tunaiBukanPemegang && !f.uangDi) throw new Error('Pilih dulu uangnya ada di siapa.');
+          if (f.tanggal !== o.tanggal) data.tanggal = f.tanggal;
+          if (f.penjual !== o.penjual) data.penjual = f.penjual;
+          if (o.lunas && f.uangDi && f.uangDi !== o.uangDi) data.uangDi = f.uangDi;
+          if (o.tunaiBukanPemegang && f.uangDi) data.uangDi = f.uangDi;
+          await kirim({ aksi: 'atur-pesanan', kode, data }); toast('Disimpan.');
+        } }]
+    });
   }
 
   /* ---------- pengaturan keuangan ---------- */
@@ -321,7 +337,7 @@
         v.innerHTML = MA.intro('keuangan', 'Pengganti Excel Data Kewirausahaan. Rumusnya sama: total, HPP, laba, saldo kas, dan rekap per tanggal dihitung otomatis. Anggota lain bisa <b>melihat</b> semua ini di CC Admin (menu Rekap Kelompok), tapi hanya kamu yang bisa mengubah.', [
           'Pilih bagian lewat tombol di bawah (Rekap, Posisi uang, Penjualan, dan seterusnya).',
           'Tambah data dengan tombol <b>+ Tambah</b>. Ubah atau hapus dengan <b>mengetuk barisnya</b>.',
-          'Pesanan web yang sudah selesai muncul di bagian <b>Penjualan</b>, tinggal tekan <b>Catat</b>.',
+          'Pesanan web masuk <b>Penjualan</b> sendiri begitu lunas atau selesai diantar di CC Admin. Yang diisi manual hanya iuran, belanja, dan penjualan di luar web.',
           'Kolom berwarna di tabel dihitung otomatis, tidak perlu diisi.',
           'Salah input? Ubah barisnya, atau pulihkan versi lama di <b>Riwayat</b>.'
         ]) + `<div class="row"><button class="btn ghost sm" type="button" data-atur-keu>Pengaturan keuangan</button><button class="btn ghost sm" type="button" data-unduh-keu>Unduh semua data (CSV)</button></div><div class="rk" data-rk></div>`;

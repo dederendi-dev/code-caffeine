@@ -2,7 +2,7 @@
 import { store } from './store.mjs';
 import { json, fail } from './util.mjs';
 import {
-  bacaBuku, ubahBuku, hitung, validasiBaris, validasiPengaturan, barisDariPesanan, daftarRiwayat, bacaRiwayat,
+  bacaBuku, ubahBuku, hitung, validasiBaris, validasiPengaturan, validasiAturPesanan, barisDariPesanan, daftarRiwayat, bacaRiwayat, lunasPesanan,
   TABEL, LABEL_TABEL, ringkasBaris, maksBaris, idBaru, rp, KATEGORI, KATEGORI_KET, UNTUK, UKURAN, DANA, BELUM, tglTeks
 } from './keuangan.mjs';
 
@@ -17,45 +17,31 @@ async function semuaPesanan() {
   const [web, ch] = await Promise.all([semua('web', 'web/'), semua('challenge', 'pesanan/')]);
   return [...web.map(p => ({ ...p, jenis: 'web' })), ...ch.map(p => { const { token, ...r } = p; return { ...r, jenis: 'challenge' }; })];
 }
-const hariJual = p => p.untuk_ms ? new Date(p.untuk_ms).toISOString().slice(0, 10) : new Date(Date.parse(p.dibuat) + 7 * 3600000).toISOString().slice(0, 10);
-const lunasP = p => p.jenis === 'web' ? !!p.lunas : ['lunas', 'main', 'selesai'].includes(p.status);
-
-// Pesanan web yang sudah selesai diantar tapi belum masuk Data Penjualan, plus peringatan data yang tidak cocok
-function bandingPesanan(buku, pesanan) {
+// Peringatan untuk baris penjualan yang dicatat manual dengan kode pesanan (cara lama), plus pesanan otomatis yang perlu dicek
+function bandingPesanan(buku, pesanan, hasil) {
   const tercatat = new Map();
   for (const r of buku.penjualan) if (r.kode) tercatat.set(r.kode, [...(tercatat.get(r.kode) || []), r]);
-  const abaikan = new Set(buku.abaikan || []);
-  const sejak = buku.pengaturan.catatSejak || '';
-  const aktif = pesanan.filter(p => !p.dihapus_at && (p.status || 'baru') !== 'batal');
-  const belum = [], diabaikan = [];
-  for (const p of aktif) {
-    if (!p.diantar || tercatat.has(p.kode) || (sejak && hariJual(p) < sejak)) continue;
-    const pr = barisDariPesanan(p, buku);
-    const item = {
-      kode: p.kode, jenis: p.jenis, nama: p.nama, untuk: p.jenis === 'web' ? p.untuk_hari : p.untuk, isi: p.jenis === 'web' ? p.pesanan : `${p.menuNama} (paket Challenge)`,
-      total: p.jenis === 'web' ? p.total : p.harga, lunas: pr.lunas, bayar: pr.bayar, pj: p.pj || p.diterima_oleh || '',
-      tanggal: pr.rows[0] ? pr.rows[0].tanggal : hariJual(p), uangDi: pr.defUang, rows: pr.rows, salah: pr.salah
-    };
-    (abaikan.has(p.kode) ? diabaikan : belum).push(item);
-  }
-  belum.sort((a, b) => a.tanggal.localeCompare(b.tanggal));
   const byKode = new Map(pesanan.map(p => [p.kode, p]));
   const peringatan = [];
   for (const [kode, rows] of tercatat) {
     const p = byKode.get(kode);
     if (!p) { peringatan.push({ jenis: 'hilang', kode, teks: `Penjualan dari pesanan ${kode} masih tercatat, tapi pesanannya sudah dihapus permanen.`, ids: rows.map(r => r.id) }); continue; }
-    if (p.dihapus_at || (p.status || 'baru') === 'batal') peringatan.push({ jenis: 'batal', kode, teks: `Pesanan ${kode} (${p.nama}) sudah ${p.dihapus_at ? 'dihapus' : 'dibatalkan'}, tapi penjualannya masih tercatat.`, ids: rows.map(r => r.id) });
-    else if (lunasP(p) && rows.some(r => r.uangDi === BELUM)) peringatan.push({ jenis: 'lunas', kode, teks: `${p.nama} (${kode}) sudah ditandai lunas di CC Admin${p.lunas_oleh ? ' oleh ' + p.lunas_oleh : ''}, tapi di penjualan masih "Belum dibayar".`, ids: rows.filter(r => r.uangDi === BELUM).map(r => r.id), bayar: p.jenis === 'web' ? p.bayar : 'Transfer' });
+    if (p.dihapus_at || (p.status || 'baru') === 'batal') peringatan.push({ jenis: 'batal', kode, teks: `Pesanan ${kode} (${p.nama}) sudah ${p.dihapus_at ? 'dihapus' : 'dibatalkan'}, tapi penjualannya masih tercatat manual.`, ids: rows.map(r => r.id) });
+    else if (lunasPesanan(p) && rows.some(r => r.uangDi === BELUM)) peringatan.push({ jenis: 'lunas', kode, teks: `${p.nama} (${kode}) sudah ditandai lunas di CC Admin${p.lunas_oleh ? ' oleh ' + p.lunas_oleh : ''}, tapi di penjualan manual masih "Belum dibayar".`, ids: rows.filter(r => r.uangDi === BELUM).map(r => r.id), bayar: p.jenis === 'web' ? p.bayar : 'Transfer' });
   }
-  return { belum, diabaikan, peringatan };
+  for (const o of hasil.penjualan.otomatis) {
+    if (o.salah.length) peringatan.push({ jenis: 'salah', kode: o.kode, teks: `${o.nama} (${o.kode}) belum bisa masuk penjualan: ${o.salah[0]}` });
+    else if (o.tunaiBukanPemegang) peringatan.push({ jenis: 'tunai', kode: o.kode, teks: `Uang tunai ${o.nama} (${o.kode}, ${rp(o.total)}) diterima ${o.penerimaTunai || 'admin'}, yang tidak ada di daftar pemegang uang. Pilih sekarang uangnya ada di siapa.` });
+  }
+  return { peringatan };
 }
 
 export async function keuanganAdmin(admin) {
   try { return await keuanganAdmin_(admin); } catch (e) { console.error('keuangan:', e); return fail(e.message || 'Rekap tidak bisa dimuat.', 500); }
 }
 async function keuanganAdmin_(admin) {
-  const { buku } = await bacaBuku();
-  return json({ admin, hasil: hitung(buku), konst: KONST });
+  const [{ buku }, pesanan] = await Promise.all([bacaBuku(), semuaPesanan()]);
+  return json({ admin, hasil: hitung(buku, { pesanan }), konst: KONST });
 }
 
 export async function keuanganMasterGet(admin, url) {
@@ -65,13 +51,14 @@ async function keuanganMasterGet_(admin, url) {
   const aksi = url.pathname.split('/').pop();
   if (aksi === 'keuangan-riwayat') return json({ admin, riwayat: await daftarRiwayat() });
   if (aksi === 'keuangan-versi') {
-    const b = await bacaRiwayat(url.searchParams.get('key') || '');
+    const [b, pesanan] = await Promise.all([bacaRiwayat(url.searchParams.get('key') || ''), semuaPesanan()]);
     if (!b) return fail('Versi tidak ditemukan.', 404);
-    return json({ admin, hasil: hitung(b) });
+    return json({ admin, hasil: hitung(b, { pesanan }) });
   }
   const sampai = url.searchParams.get('sampai');
   const [{ buku }, pesanan] = await Promise.all([bacaBuku(), semuaPesanan()]);
-  return json({ admin, hasil: hitung(buku, { sampai: /^\d{4}-\d{2}-\d{2}$/.test(sampai || '') ? sampai : null }), konst: KONST, pesanan: bandingPesanan(buku, pesanan) });
+  const hasil = hitung(buku, { pesanan, sampai: /^\d{4}-\d{2}-\d{2}$/.test(sampai || '') ? sampai : null });
+  return json({ admin, hasil, konst: KONST, pesanan: bandingPesanan(buku, pesanan, hasil) });
 }
 
 const cari = (b, tabel, id) => b[tabel].findIndex(r => r.id === id);
@@ -82,8 +69,7 @@ export async function keuanganMasterPost(admin, b) {
 async function keuanganMasterPost_(admin, b) {
   const aksi = String(b.aksi || '');
   const tabel = String(b.tabel || '');
-  let pesanan = null;
-  if (aksi === 'catat-pesanan') pesanan = await semuaPesanan();
+  const pesanan = await semuaPesanan();
   let snap = null;
   if (aksi === 'pulihkan') { snap = await bacaRiwayat(String(b.key || '')); if (!snap) return fail('Versi yang mau dipulihkan tidak ditemukan.', 404); }
 
@@ -178,6 +164,17 @@ async function keuanganMasterPost_(admin, b) {
         buku.abaikan = (buku.abaikan || []).filter(k => k !== kode);
         return { log: `Catat penjualan dari pesanan ${kode} (${p.nama}): ${vs.map(x => `${x.data.jumlah} ${x.data.menu} ${x.data.ukuran}`).join(', ')}, ${rp(vs.reduce((a, x) => a + x.data.jumlah * x.data.harga, 0))}` };
       }
+      // penjualan otomatis dari pesanan: master boleh mengganti tanggal, penjual, dan uang di siapa (untuk pesanan lunas)
+      case 'atur-pesanan': {
+        const kode = String(b.kode || '');
+        const p = pesanan.find(x => x.kode === kode);
+        if (!p) return { error: 'Pesanan tidak ditemukan.' };
+        const v = validasiAturPesanan(b.data, buku); if (v.error) return v;
+        buku.aturPesanan = { ...(buku.aturPesanan || {}) };
+        if (Object.keys(v.data).length) buku.aturPesanan[kode] = v.data; else delete buku.aturPesanan[kode];
+        const nm = id => (buku.pengaturan.pemegang.find(x => x.id === id) || {}).nama || id;
+        return { log: Object.keys(v.data).length ? `Atur penjualan pesanan ${kode} (${p.nama}): ${[v.data.tanggal && 'tanggal ' + tglTeks(v.data.tanggal), v.data.penjual && 'penjual ' + v.data.penjual, v.data.uangDi && 'uang di ' + nm(v.data.uangDi)].filter(Boolean).join(', ')}` : `Penjualan pesanan ${kode} (${p.nama}) kembali otomatis penuh` };
+      }
       case 'abaikan-pesanan': case 'batal-abaikan': {
         const kode = String(b.kode || '');
         if (!/^(W|CC|F)[A-Z0-9]{5}$/.test(kode)) return { error: 'Kode pesanan tidak valid.' };
@@ -207,6 +204,6 @@ async function keuanganMasterPost_(admin, b) {
     return { error: 'Aksi tidak dikenal.' };
   });
   if (r.error) return json({ error: r.error, ...(r.buku ? { rev: r.buku.rev } : {}) }, r.code || 400);
-  return json({ ok: true, hasil: hitung(r.buku) });
+  return json({ ok: true, hasil: hitung(r.buku, { pesanan }) });
 }
 export { tglTeks };

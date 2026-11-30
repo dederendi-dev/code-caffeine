@@ -52,6 +52,7 @@
 .xl tr.klik:focus { outline: none; }
 .xl tr.tot td { font-weight: 700; border-top: 2px solid var(--line2); border-bottom: 0; background: color-mix(in srgb, var(--ink) 6%, var(--bg2)); }
 .tag-belum { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--cek, #f2b46c); background: color-mix(in srgb, var(--cek, #f2b46c) 16%, transparent); }
+.tag-web { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--info, var(--c-proses, #82b4ee)); background: color-mix(in srgb, var(--info, var(--c-proses, #82b4ee)) 16%, transparent); white-space: nowrap; }
 .rk-legend { display: flex; align-items: center; gap: 8px; color: var(--ink3); font-size: 12.5px; margin: 10px 0 0; }
 .calc-box { width: 14px; height: 14px; border-radius: 4px; background: var(--calc); border: 1px solid var(--line2); flex: none; }
 .rk-filter { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink2); }

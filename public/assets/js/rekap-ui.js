@@ -131,17 +131,14 @@
     const j = h.penjualan, rows = filterTanggal(j.rows, o);
     const sum = (k) => rows.reduce((a, r) => a + r[k], 0);
     const pes = o.pesanan;
+    const oto = j.otomatis || [], abaikan = j.diabaikan || [];
     let atas = '';
-    if (o.edit && pes) {
-      if (pes.peringatan.length) atas += kartu('Perlu dicek', `<ul class="rk-list">${pes.peringatan.map((w, i) => `<li><span>${esc(w.teks)}</span>${w.jenis === 'lunas' ? `<button class="btn sm" type="button" data-aksi="tandai-dibayar" data-i="${i}">Tandai dibayar</button>` : ''}</li>`).join('')}</ul>`, { cls: 'warn' });
-      atas += kartu(`Pesanan web siap dicatat (${pes.belum.length})`, pes.belum.length ? `<ul class="rk-list">${pes.belum.map((p, i) => `<li class="rk-pes">
-          <span><b>${esc(p.nama)}</b><small>${esc(p.isi)} · ${esc(p.kode)}</small><small>${esc(tgl(p.tanggal))} · ${p.lunas ? 'Lunas ' + esc(p.bayar) : 'Belum bayar'}${p.pj ? ' · PJ ' + esc(p.pj) : ''}</small>
-          ${p.salah.length ? `<small class="neg">${esc(p.salah[0])}</small>` : ''}</span>
-          <span class="rk-pes-a"><b class="num">${rp(p.total)}</b><span class="row">${p.salah.length ? '' : `<button class="btn sm" type="button" data-aksi="catat" data-i="${i}">Catat</button>`}<button class="btn ghost sm" type="button" data-aksi="abaikan" data-i="${i}">Abaikan</button></span></span></li>`).join('')}</ul>`
-        : '<p class="rk-kosong">Semua pesanan web yang sudah selesai sudah tercatat.</p>',
-        { ket: `Pesanan yang sudah selesai diantar di CC Admin muncul di sini. Tekan Catat supaya masuk ke tabel penjualan (harga dari pesanan, HPP dari tabel Menu & HPP).${h.pengaturan.catatSejak ? ` Pesanan untuk hari jual sebelum ${esc(tglPanjang(h.pengaturan.catatSejak))} sudah ada di data Excel, jadi tidak ditampilkan.` : ''}` })
-        + (pes.diabaikan.length ? `<details class="rk-det"><summary>Pesanan yang diabaikan (${pes.diabaikan.length})</summary><ul class="rk-list">${pes.diabaikan.map((p, i) => `<li><span>${esc(p.nama)}<small>${esc(p.isi)} · ${esc(p.kode)}</small></span><button class="btn ghost sm" type="button" data-aksi="batal-abaikan" data-i="${i}">Kembalikan</button></li>`).join('')}</ul></details>` : '');
-    }
+    if (o.edit && pes && pes.peringatan.length) atas += kartu('Perlu dicek', `<ul class="rk-list">${pes.peringatan.map((w, i) => `<li><span>${esc(w.teks)}</span>${
+      w.jenis === 'lunas' ? `<button class="btn sm" type="button" data-aksi="tandai-dibayar" data-i="${i}">Tandai dibayar</button>`
+      : w.jenis === 'tunai' ? `<button class="btn sm" type="button" data-aksi="atur" data-kode="${esc(w.kode)}">Pilih</button>` : ''}</li>`).join('')}</ul>`, { cls: 'warn' });
+    atas += kartu('Otomatis dari pesanan web', `<p class="rk-ket">${oto.length} pesanan web (${rp(oto.reduce((a, p) => a + (p.salah.length ? 0 : p.total), 0))}) sudah masuk tabel di bawah dengan tanda <span class="tag-web">Web</span>.</p>`,
+      { ket: `Pesanan masuk sendiri begitu <b>lunas</b> atau <b>selesai diantar</b> di CC Admin, dan ikut berubah kalau statusnya berubah: lunas → "Uang di" pindah ke penerima uang, batal atau dibuang → hilang dari penjualan. Harga diambil dari pesanan, HPP dari tabel Menu &amp; HPP.${o.edit ? ' Ketuk barisnya untuk mengganti penjual, tanggal, atau uang di siapa.' : ''}${h.pengaturan.catatSejak ? ` Pesanan untuk hari jual sebelum ${esc(tglPanjang(h.pengaturan.catatSejak))} sudah ada di data Excel, jadi tidak dihitung dua kali.` : ''}` })
+      + (o.edit && abaikan.length ? `<details class="rk-det"><summary>Pesanan yang tidak dihitung (${abaikan.length})</summary><ul class="rk-list">${abaikan.map(p => `<li><span>${esc(p.nama)}<small>${esc(p.isi)} · ${esc(p.kode)} · ${rp(p.total)}</small></span><button class="btn ghost sm" type="button" data-aksi="batal-abaikan" data-kode="${esc(p.kode)}">Hitung lagi</button></li>`).join('')}</ul></details>` : '');
     return atas + kartu('Ringkasan penjualan', `<div class="rk-grid">
         <div class="rk-stat"><span class="rk-stat-l">Total Cup Terjual</span><b class="num">${angka(j.cup)}</b></div>
         ${angkaBesar('Total Penjualan', j.total)}${angkaBesar('Total HPP', j.hpp)}${angkaBesar('Total Laba Kotor', j.laba)}</div>
@@ -150,7 +147,8 @@
         { h: 'No', k: 'no', num: true }, { h: 'Tanggal', f: r => esc(tgl(r.tanggal)) }, { h: 'Menu', k: 'menu' }, { h: 'Ukuran', k: 'ukuran' },
         { h: 'Jumlah', k: 'jumlah', num: true }, { h: 'Harga', f: r => rp(r.harga), num: true }, { h: 'Total', f: r => rp(r.total), num: true, calc: true },
         { h: 'HPP', f: r => rp(r.hpp), num: true, calc: true }, { h: 'Laba', f: r => rp(r.laba), num: true, calc: true }, { h: 'Penjual', k: 'penjual' },
-        { h: 'Pembeli', k: 'pembeli' }, { h: 'Uang di', f: r => r.uangDi === BELUM ? '<span class="tag-belum">Belum dibayar</span>' : esc(r.uangDiNama) }
+        { h: 'Pembeli', k: 'pembeli' }, { h: 'Uang di', f: r => r.uangDi === BELUM ? '<span class="tag-belum">Belum dibayar</span>' : esc(r.uangDiNama) },
+        { h: 'Sumber', f: r => r.otomatis ? `<span class="tag-web">Web ${esc(r.kode)}</span>` : `Manual${r.kode ? ' ' + esc(r.kode) : ''}` }
       ], rows, { klik: o.edit && 'penjualan', kosong: 'Belum ada penjualan.',
         tot: { label: o.filter ? 'Total yang tampil' : 'Total', 4: angka(sum('jumlah')), 6: rp(sum('total')), 7: rp(sum('hpp')), 8: rp(sum('laba')) } })}${legend}`,
         { aksi: tombolTambah(o.edit, 'penjualan', 'Tambah penjualan'), ket: 'Satu baris = satu menu dan ukuran yang terjual. Tanggal = hari minuman diserahkan ke pembeli.' });
