@@ -62,6 +62,15 @@ async function keuanganMasterGet_(admin, url) {
 }
 
 const cari = (b, tabel, id) => b[tabel].findIndex(r => r.id === id);
+// Hitungan uang nyata untuk hari ini: simpan juga angka catatan orang itu saat ini (termasuk penjualan otomatis),
+// supaya uang yang masuk setelah dihitung tidak muncul sebagai selisih. Tanggal lampau: dibandingkan per tanggal.
+let pesananSaatIni = [];
+function jangkar(buku, d) {
+  const hariIni = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+  if (d.tanggal !== hariIni) return {};
+  const p = hitung(buku, { pesanan: pesananSaatIni }).posisi.find(x => x.id === d.pemegang);
+  return p ? { buku: p.total, dicatat_at: new Date().toISOString() } : {};
+}
 
 export async function keuanganMasterPost(admin, b) {
   try { return await keuanganMasterPost_(admin, b); } catch (e) { console.error('keuangan:', e); return fail(e.message || 'Perubahan tidak bisa disimpan.', 500); }
@@ -70,6 +79,7 @@ async function keuanganMasterPost_(admin, b) {
   const aksi = String(b.aksi || '');
   const tabel = String(b.tabel || '');
   const pesanan = await semuaPesanan();
+  pesananSaatIni = pesanan;
   let snap = null;
   if (aksi === 'pulihkan') { snap = await bacaRiwayat(String(b.key || '')); if (!snap) return fail('Versi yang mau dipulihkan tidak ditemukan.', 404); }
 
@@ -80,15 +90,21 @@ async function keuanganMasterPost_(admin, b) {
         if (!TABEL.includes(tabel) || tabel === 'menu') return { error: 'Tabel tidak dikenal.' };
         if (buku[tabel].length >= maksBaris(tabel)) return { error: `Baris ${L} sudah terlalu banyak.` };
         const v = validasiBaris(tabel, b.data, buku); if (v.error) return v;
-        buku[tabel].push({ id: idBaru(), ...v.data });
+        buku[tabel].push({ id: idBaru(), ...v.data, ...(tabel === 'hitungKas' ? jangkar(buku, v.data) : {}) });
         return { log: `Tambah ${L}: ${ringkasBaris(tabel, v.data, buku)}` };
       }
       case 'ubah': {
         if (!TABEL.includes(tabel) || tabel === 'menu') return { error: 'Tabel tidak dikenal.' };
         const i = cari(buku, tabel, b.id); if (i < 0) return { error: 'Baris ini sudah tidak ada (mungkin baru dihapus). Muat ulang.' };
         const v = validasiBaris(tabel, { ...buku[tabel][i], ...b.data }, buku); if (v.error) return v;
-        const lama = ringkasBaris(tabel, buku[tabel][i], buku);
-        buku[tabel][i] = { id: buku[tabel][i].id, ...v.data };
+        const lama = ringkasBaris(tabel, buku[tabel][i], buku), sebelum = buku[tabel][i];
+        let tambahan = {};
+        if (tabel === 'hitungKas') {
+          // jumlah/tanggal/orang berubah = dihitung ulang sekarang; hanya catatan berubah = angka catatan saat itu tetap
+          const ulang = sebelum.jumlah !== v.data.jumlah || sebelum.tanggal !== v.data.tanggal || sebelum.pemegang !== v.data.pemegang || !Number.isFinite(sebelum.buku);
+          tambahan = ulang ? jangkar(buku, v.data) : (Number.isFinite(sebelum.buku) ? { buku: sebelum.buku, dicatat_at: sebelum.dicatat_at } : {});
+        }
+        buku[tabel][i] = { id: buku[tabel][i].id, ...v.data, ...tambahan };
         const baru = ringkasBaris(tabel, v.data, buku);
         return { log: lama === baru ? `Ubah ${L}: ${baru}` : `Ubah ${L}: ${lama} → ${baru}` };
       }

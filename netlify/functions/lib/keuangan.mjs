@@ -196,6 +196,20 @@ export function validasiPengaturan(raw, b) {
   return { data: { pemegang, anggota, penerimaQris, catatSejak } };
 }
 
+// Hitungan uang nyata dari data awal Excel: angka catatan saat itu = posisi uang di data awal
+let _jangkarAwal = null;
+function jangkarAwal() {
+  if (_jangkarAwal) return _jangkarAwal;
+  _jangkarAwal = {};
+  const awal = bukaAwal();
+  if (awal && awal.hitungKas) {
+    const b = { ...bukuKosong(), ...awal, hitungKas: [] };
+    const pos = hitung(b).posisi;
+    for (const h of awal.hitungKas) { const p = pos.find(x => x.id === h.pemegang); if (p) _jangkarAwal[h.id] = { jumlah: h.jumlah, buku: p.total }; }
+  }
+  return _jangkarAwal;
+}
+
 /* ---------------- hitung (rumus Excel) ---------------- */
 const jum = (arr, f) => arr.reduce((a, x) => a + (Number(f(x)) || 0), 0);
 const bulanDari = t => t.slice(0, 7);
@@ -282,7 +296,13 @@ export function hitung(b, { sampai, pesanan } = {}) {
     if (hk) {
       const s = r => r.tanggal <= hk.tanggal;
       const bk = posisiDari(iuran.filter(s), penjualan.filter(s), pengeluaran.filter(s), pindah.filter(s), p.id);
-      cek = { id: hk.id, tanggal: hk.tanggal, nyata: hk.jumlah, buku: bk.total, selisih: hk.jumlah - bk.total, catatan: hk.catatan || '' };
+      // Hitungan hari ini disimpan bersama angka catatan SAAT dihitung (hk.buku), jadi uang yang masuk/keluar setelahnya
+      // tidak dianggap selisih. Hitungan lama tanpa angka itu dibandingkan dengan catatan sampai tanggalnya.
+      const awal = jangkarAwal()[hk.id];
+      const jangkar = Number.isFinite(hk.buku) ? hk.buku : (awal && awal.jumlah === hk.jumlah ? awal.buku : null);
+      const bukuSaatItu = Number.isFinite(jangkar) ? jangkar : bk.total;
+      cek = { id: hk.id, tanggal: hk.tanggal, dicatat_at: hk.dicatat_at || null, nyata: hk.jumlah, buku: bukuSaatItu, selisih: hk.jumlah - bukuSaatItu, catatan: hk.catatan || '',
+        sejak: Number.isFinite(jangkar) ? now.total - jangkar : 0, sekarang: Number.isFinite(jangkar) ? hk.jumlah + (now.total - jangkar) : null, terkunci: Number.isFinite(jangkar) };
     }
     return { id: p.id, nama: p.nama, ...now, cek };
   });

@@ -111,7 +111,7 @@
   function formHitung(r) {
     const v = r || { tanggal: MA.hariIni(), pemegang: H().pengaturan.pemegang[0].id };
     return `<div class="grid2">${field({ n: 'tanggal', l: 'Tanggal dihitung', t: 'date', v: v.tanggal })}${field({ n: 'pemegang', l: 'Uang siapa', t: 'select', o: pemOpsi(false), v: v.pemegang })}</div>
-      ${field({ n: 'jumlah', l: 'Uang nyata (Rp)', t: 'rp', v: v.jumlah, ket: 'Uang kelompok yang benar-benar dipegang orang itu, termasuk saldo DANA kalau ada.' })}
+      ${field({ n: 'jumlah', l: 'Uang nyata (Rp)', t: 'rp', v: v.jumlah, ket: 'Uang kelompok yang benar-benar dipegang orang itu saat ini, termasuk saldo DANA kalau ada. Uang yang masuk setelah dihitung tidak dianggap selisih.' })}
       ${field({ n: 'catatan', l: 'Catatan (opsional)', v: v.catatan, max: 120 })}`;
   }
 
@@ -193,6 +193,16 @@
   async function aksi(a, ds) {
     const P = D.pesanan;
     if (a === 'atur') return bukaOtomatis(ds.kode);
+    if (a === 'hitung-ulang') {
+      const p = H().posisi.find(x => x.id === ds.id); if (!p) return;
+      lembar({
+        judul: `Hitung uang nyata ${p.nama}`,
+        isi: `<p class="hitungan">Menurut catatan, ${esc(p.nama)} sekarang memegang <b>${rupiah(p.total)}</b>. Tanyakan uang nyatanya, lalu tulis di bawah. Kalau sama, langsung simpan.</p>
+          ${formHitung({ tanggal: MA.hariIni(), pemegang: p.id, jumlah: p.total, catatan: '' })}`,
+        tombol: [{ label: 'Batal', cls: 'ghost' }, { label: 'Simpan', proses: 'Menyimpan…', aksi: async el => { await kirim({ aksi: 'tambah', tabel: 'hitungKas', data: bacaForm(el) }); toast('Hitungan uang nyata disimpan.'); } }]
+      });
+      return;
+    }
     if (a === 'batal-abaikan') {
       try { await kirim({ aksi: 'batal-abaikan', kode: ds.kode }); toast('Pesanan dihitung lagi di penjualan.'); } catch (err) { MA.gagal(err); }
       return;

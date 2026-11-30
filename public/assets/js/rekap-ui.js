@@ -81,15 +81,17 @@
   function vUang(h, o) {
     const pos = h.posisi.map(p => {
       const c = p.cek;
+      const kapan = c && c.dicatat_at ? waktu(c.dicatat_at) : c ? tgl(c.tanggal) : '';
       const cekHTML = c ? `<div class="rk-hitung ${c.selisih === 0 ? 'ok' : 'beda'}">
-          <p>Dihitung ${esc(tgl(c.tanggal))}: uang nyata <b>${rp(c.nyata)}</b>, menurut catatan ${rp(c.buku)}</p>
-          <p>${c.selisih === 0 ? 'Cocok' : `Selisih <b class="${kelas(c.selisih)}">${rp(c.selisih)}</b> (${c.selisih < 0 ? 'uang nyata lebih sedikit dari catatan' : 'uang nyata lebih banyak dari catatan'})`}</p>
+          <p>Dihitung ${esc(kapan)}: uang nyata <b>${rp(c.nyata)}</b>, ${c.terkunci ? 'catatan saat itu' : 'catatan sampai tanggal itu'} ${rp(c.buku)}</p>
+          <p>${c.selisih === 0 ? '<b>Cocok</b>' : `Selisih <b class="${kelas(c.selisih)}">${rp(c.selisih)}</b> (${c.selisih < 0 ? 'uang nyata lebih sedikit dari catatan' : 'uang nyata lebih banyak dari catatan'})`}</p>
+          ${c.sejak ? `<p>Sejak dihitung ${c.sejak > 0 ? 'masuk' : 'keluar'} ${rp(Math.abs(c.sejak))} (transaksi baru), jadi sekarang seharusnya <b>${rp(c.sekarang)}</b>.</p>` : ''}
           ${c.catatan ? `<p class="rk-kecil">${esc(c.catatan)}</p>` : ''}</div>` : '<p class="rk-kecil">Belum pernah dihitung uang nyatanya.</p>';
       return `<div class="rk-orang">
         <div class="rk-orang-h"><h4>${esc(p.nama)}</h4><b class="num${kelas(p.total)}">${rp(p.total)}</b></div>
         <p class="rk-kecil">Kas usaha ${rp(p.kas)}${p.netlify ? ` · dana Netlify <span class="${kelas(p.netlify)}">${rp(p.netlify)}</span>` : ''}</p>
         ${p.total < 0 ? `<p class="rk-kecil">Minus = ${esc(p.nama)} masih menalangi ${rp(-p.total)}.</p>` : ''}
-        ${cekHTML}</div>`;
+        ${cekHTML}${o.edit ? `<div class="row" style="margin-top:10px"><button class="btn ghost sm" type="button" data-aksi="hitung-ulang" data-id="${esc(p.id)}">Hitung uang nyata sekarang</button></div>` : ''}</div>`;
     }).join('');
     const bd = h.belumDibayar;
     const kasSemua = h.posisi.reduce((a, p) => a + p.kas, 0);
